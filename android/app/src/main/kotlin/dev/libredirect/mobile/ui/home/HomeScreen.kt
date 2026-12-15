@@ -18,8 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -96,6 +96,7 @@ private const val PAUSE_INDEFINITE_SENTINEL = Long.MAX_VALUE / 4
 @Suppress("CyclomaticComplexMethod")
 @Composable
 fun HomeScreen(
+    onBack: () -> Unit,
     state: MainUiState,
     actions: HomeActions,
     modifier: Modifier = Modifier,
@@ -147,15 +148,16 @@ fun HomeScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
+                navigationIcon = { dev.libredirect.mobile.ui.BrowserBackButton(onBack) },
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(stringResource(R.string.app_name), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.layout_routing), fontWeight = FontWeight.Bold)
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,

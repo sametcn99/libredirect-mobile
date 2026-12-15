@@ -76,15 +76,42 @@
             android:noHistory="true"
             android:theme="@style/Theme.LibRedirectMobile.Redirect">
 
-            <!-- General URL routing: an app sends an https/http link our way (ACTION_VIEW). -->
-            <intent-filter android:label="@string/app_name">
+            <!-- User-selected web links. These third-party sites do not verify our package. -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
-
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-
                 <data android:scheme="http" />
                 <data android:scheme="https" />
+                <data android:host="youtube.com" />
+                <data android:host="www.youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:host="youtu.be" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="reddit.com" />
+                <data android:host="www.reddit.com" />
+                <data android:host="old.reddit.com" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="x.com" />
+                <data android:host="www.x.com" />
+                <data android:host="mobile.x.com" />
+                <data android:host="twitter.com" />
+                <data android:host="www.twitter.com" />
+                <data android:host="mobile.twitter.com" />
             </intent-filter>
 
             <!-- Share target fallback (project plan §26): works even when this app
@@ -103,6 +130,30 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Keep browser eligibility on upgrades. In supported-links-only mode Android
+             must stop treating this package as a general browser, including in queries
+             from other browsers. Sharing and specific hosts remain on the activity. -->
+        <activity-alias
+            android:name=".redirect.BrowserEntry"
+            android:enabled="true"
+            android:exported="true"
+            android:targetActivity=".redirect.RedirectActivity">
+            <intent-filter android:label="@string/app_name">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".redirect.AskFallbackActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Persists the in-app language choice set via AppCompatDelegate, so it
              survives restarts on every API level (framework per-app locales only

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tray_title">Sekmeler</string>
+    <string name="tray_normal">Normal (%1$d)</string>
+    <string name="tray_private">Gizli (%1$d)</string>
+    <string name="tray_search">Sekmelerde ara</string>
+    <string name="tray_options">Sekme seçenekleri</string>
+    <string name="tray_all_groups">Tüm gruplar</string>
+    <string name="tray_groups">Gruplar</string>
+    <string name="tray_group_tab">%1$s sekmesini grupla</string>
+    <string name="tray_close_tab">%1$s sekmesini kapat</string>
+    <string name="tray_close_normal">Tüm normal sekmeleri kapat</string>
+    <string name="tray_close_private">Tüm gizli sekmeleri kapat</string>
+    <string name="tray_confirm_normal">Filtrelerin gizlediği sekmeler dahil %1$d normal sekme kapanacak.</string>
+    <string name="tray_confirm_private">Filtrelerin gizlediği sekmeler dahil %1$d gizli sekme kapanacak.</string>
+    <string name="tray_empty">Açık sekme yok</string>
+    <string name="tray_no_matches">Eşleşen sekme yok</string>
+    <string name="tray_deferred">Daha sonra açılacak</string>
+</resources>

@@ -58,7 +58,14 @@ data class BrowserTab(
     val failoverAttempts: Int = 0,
     /** Auto-hide toolbar state with hysteresis; flips only on scroll-direction change (4.5). */
     val toolbarHidden: Boolean = false,
+    /** Saved in a group without a request. Only explicit selection activates this tab. */
+    val isDeferred: Boolean = false,
+    /** Allow Android Back to unwind the first visit into the native start screen. */
+    val returnToStart: Boolean = false,
 ) {
+    val isStartPage: Boolean
+        get() = url.isEmpty()
+
     val routeSourceUrl: String?
         get() = lastRedirect?.takeIf { it.redirectedUrl == url }?.originalUrl
 
@@ -70,7 +77,7 @@ data class BrowserTab(
         get() = url.startsWith("https://", ignoreCase = true)
 
     companion object {
-        const val DEFAULT_HOME_URL = "https://duckduckgo.com"
+        const val DEFAULT_HOME_URL = ""
         const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
 

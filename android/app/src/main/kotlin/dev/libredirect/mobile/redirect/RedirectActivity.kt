@@ -84,13 +84,18 @@ class RedirectActivity : ComponentActivity() {
      */
     private class RouteStage {
         val startedAtNanos = System.nanoTime()
+
         @Volatile
         var current: String = "extract"
     }
 
     private fun extractUrl(intent: Intent): String? =
         when (intent.action) {
-            Intent.ACTION_VIEW -> intent.dataString
+            // Only a user-selected text action should turn arbitrary input into a search.
+            Intent.ACTION_VIEW ->
+                intent.data?.takeIf { uri ->
+                    uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank()
+                }?.toString()
             Intent.ACTION_SEND -> extractFromSharedText(intent)
             // C2: "LibRedirect ile aç" in other apps' text-selection menu. A
             // selection that is a URL gets routed; anything else becomes a

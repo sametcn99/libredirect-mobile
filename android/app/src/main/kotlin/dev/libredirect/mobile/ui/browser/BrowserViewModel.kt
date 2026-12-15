@@ -35,6 +35,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
+import dev.libredirect.mobile.BuildConfig
 import dev.libredirect.mobile.LibRedirectApplication
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.blocker.BlocklistStore
@@ -75,6 +76,8 @@ import dev.libredirect.mobile.downloads.resolveInitialHttpDownloadMetadata
 import dev.libredirect.mobile.downloads.sanitizeFileName
 import dev.libredirect.mobile.media.MediaPlaybackBus
 import dev.libredirect.mobile.settings.AppSettings
+import dev.libredirect.mobile.settings.BrowserLayout
+import dev.libredirect.mobile.settings.OpeningScreen
 import dev.libredirect.mobile.settings.OriginalFallback
 import dev.libredirect.mobile.settings.SettingsRepository
 import dev.libredirect.mobile.settings.SiteSetting
@@ -87,8 +90,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -147,6 +152,8 @@ data class BrowserUiState(
     val isMeasuringInstances: Boolean = false,
     /** Hide the toolbars while the page is scrolled down (4.5 setting). */
     val autoHideToolbar: Boolean = false,
+    val layout: BrowserLayout = BrowserLayout(),
+    val ready: Boolean = false,
     val pageTheme: PageTheme = PageTheme.DEFAULT,
     val autoDarken: Boolean = true,
     /** Page text scaling in percent (100 = default), editable from the browser menu. */
@@ -184,7 +191,10 @@ data class BrowserUiState(
      * until a new redirect replaces it.
      */
     val activeRedirectNotice: RedirectNotice?
-        get() = activeTab?.lastRedirect?.takeIf { it.timestamp !in dismissedNoticeTimestamps }
+        get() =
+            activeTab?.lastRedirect?.takeIf {
+                it.redirectedUrl == activeTab?.url && it.timestamp !in dismissedNoticeTimestamps
+            }
 
     val isCurrentPageBookmarked: Boolean
         get() {
@@ -223,7 +233,38 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     private val blobSessions = ConcurrentHashMap<String, BlobSession>()
 
-    private val initialTab = BrowserTab(id = UUID.randomUUID().toString(), url = BrowserTab.DEFAULT_HOME_URL)
+    private val initialTab = BrowserTab()
+    private var launcherStart = false
+    private var newTabShortcut = false
+    private val _openRouting = MutableStateFlow(false)
+    val openRouting = _openRouting.asStateFlow()
+
+    /** Only an ordinary cold launcher entry may apply the opening-screen preference. */
+    fun prepareLaunch(
+        launcher: Boolean,
+        newTab: Boolean,
+    ) {
+        launcherStart = launcher
+        newTabShortcut = newTab
+        if (!launcher) _openRouting.value = false
+    }
+
+    fun consumeRoutingStart() {
+        _openRouting.value = false
+    }
+
+    private fun applyOpeningScreen() {
+        val layout = cachedSettings.browserLayout
+        val opening = if (BuildConfig.DEBUG && layout.classicNavigation) OpeningScreen.ROUTING else layout.opening
+        if (launcherStart && opening == OpeningScreen.ROUTING) _openRouting.value = true
+        if (newTabShortcut || launcherStart && opening == OpeningScreen.NEW_TAB) {
+            if (_uiState.value.activeTab?.isStartPage != true) openNewTab()
+        }
+    }
+
+    fun changeLayout(change: (BrowserLayout) -> BrowserLayout) {
+        viewModelScope.launch { settingsRepository.updateBrowserLayout(change) }
+    }
 
     private val _uiState =
         MutableStateFlow(
@@ -233,6 +274,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             ),
         )
     val uiState: StateFlow<BrowserUiState> = _uiState.asStateFlow()
+    val classicNavigation =
+        uiState.map {
+            BuildConfig.DEBUG && it.layout.classicNavigation && !it.isFullscreenVideo
+        }.distinctUntilChanged()
+    val dynamicColors = uiState.map { it.layout.dynamicColors }.distinctUntilChanged()
 
     /**
      * One-shot flag: the browser screen should be brought to the front (e.g. a
@@ -327,6 +373,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             cachedSettings = settingsRepository.settings.first()
             restoreSession()
             refreshHealthSnapshot()
+            applyOpeningScreen()
             initialStateLoaded.complete(Unit)
             refreshManifestDerivedState()
             settingsRepository.settings.collect { settings ->
@@ -345,6 +392,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                         autoDarken = settings.browserAutoDarken,
                         textZoom = settings.browserTextZoom,
                         autoHideToolbar = settings.autoHideToolbar,
+                        layout = settings.browserLayout,
+                        ready = true,
                         askBeforeDownload = settings.askBeforeDownload,
                         downloadWifiOnly = settings.downloadWifiOnly,
                     )
@@ -407,7 +456,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openNewTab(url: String? = null) {
-        openTab(url ?: _uiState.value.searchEngine.homeUrl, isIncognito = false)
+        openTab(url ?: BrowserTab.DEFAULT_HOME_URL, isIncognito = false)
     }
 
     fun openIncognitoTab() {
@@ -459,20 +508,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     ) {
         captureActiveTabThumbnail()
         val origin = originalUrl ?: url
-        // The same link arriving twice (e.g. two taps on one share) should
-        // refocus the existing tab instead of piling up duplicates — but only
-        // while the tab still sits on that link. A tab that has navigated on
-        // since is about something else now, and matching it on the stale
-        // original link would swallow the re-opened link entirely.
-        _uiState.value.tabs
-            .find { it.url == url }
-            ?.let { existing ->
-                webViewPool[_uiState.value.activeTabId]?.clearMatches()
-                _uiState.update { it.copy(activeTabId = existing.id).withOverlaysClosed() }
-                requestBrowserFocus()
-                scheduleSessionPersist()
-                return
-            }
         val notice =
             routeId?.let { rid ->
                 val (serviceName, frontendName) = routeNames(cachedManifest, rid, frontendId)
@@ -486,6 +521,22 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                     instance = instance,
                 )
             }
+        // The same link arriving twice (e.g. two taps on one share) should
+        // refocus the existing tab instead of piling up duplicates — but only
+        // while the tab still sits on that link. A tab that has navigated on
+        // since is about something else now, and matching it on the stale
+        // original link would swallow the re-opened link entirely.
+        _uiState.value.tabs
+            .find { !it.isIncognito && !it.isDeferred && it.url == url }
+            ?.let { existing ->
+                webViewPool[_uiState.value.activeTabId]?.clearMatches()
+                _uiState.update { state ->
+                    state.refocusExternalTab(existing.id, notice).withOverlaysClosed()
+                }
+                requestBrowserFocus()
+                scheduleSessionPersist()
+                return
+            }
         val newTab =
             BrowserTab(
                 id = UUID.randomUUID().toString(),
@@ -498,9 +549,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             pendingRedirectTargets.getOrPut(newTab.id) { mutableSetOf() }.add(url)
         }
         _uiState.update { current ->
+            val existing = current.tabs.filterNot { !current.ready && it.id == initialTab.id && it.isStartPage }
             current
                 .copy(
-                    tabs = current.tabs + newTab,
+                    tabs = existing + newTab,
                     activeTabId = newTab.id,
                 ).withOverlaysClosed()
         }
@@ -526,81 +578,52 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         )
 
     fun openUrlInNewOrActiveTab(url: String) {
-        captureActiveTabThumbnail()
         val active = _uiState.value.activeTab
-        if (active == null || active.url != BrowserTab.DEFAULT_HOME_URL) {
-            val newTab = BrowserTab(id = UUID.randomUUID().toString(), url = url, title = url)
-            _uiState.update { current ->
-                current.copy(
-                    tabs = current.tabs + newTab,
-                    activeTabId = newTab.id,
-                    isTabsSheetVisible = false,
-                )
-            }
-        } else {
+        if (active?.isStartPage == true) {
             navigateActiveTab(url)
+        } else {
+            openTab(url, isIncognito = active?.isIncognito == true)
         }
-        requestBrowserFocus()
-        scheduleSessionPersist()
-        trimWebViewPool()
     }
 
-    fun closeTab(tabId: String) {
-        blockedOriginals.remove(tabId)
-        askedRedirects.remove(tabId)
-        if (_uiState.value.isFullscreenVideo) exitFullscreenVideo()
-        destroyWebView(tabId, keepHistoryForReuse = false)
-        pendingRedirectTargets.remove(tabId)
+    fun goHome() {
+        val active = _uiState.value.activeTab ?: return
+        if (active.isStartPage) return
+        val home = _uiState.value.tabs.lastOrNull { it.isStartPage && it.isIncognito == active.isIncognito }
+        if (home != null) selectTab(home.id) else openTab(BrowserTab.DEFAULT_HOME_URL, active.isIncognito)
+    }
 
-        _uiState.update { current ->
-            val remaining = current.tabs.filterNot { it.id == tabId }
-            if (remaining.isEmpty()) {
-                val freshTab =
-                    BrowserTab(
-                        id = UUID.randomUUID().toString(),
-                        url = current.searchEngine.homeUrl,
-                    )
-                current.copy(
-                    tabs = listOf(freshTab),
-                    activeTabId = freshTab.id,
-                    isTabsSheetVisible = false,
-                    isFindInPageVisible = false,
-                )
-            } else {
-                val nextActiveId =
-                    if (current.activeTabId == tabId) {
-                        remaining.last().id
-                    } else {
-                        current.activeTabId
-                    }
-                current.copy(
-                    tabs = remaining,
-                    activeTabId = nextActiveId,
-                )
-            }
-        }
-        deleteIncognitoProfileIfUnused()
+    fun openOriginalOnce() {
+        val active = _uiState.value.activeTab ?: return
+        val original = active.routeSourceUrl ?: return
+        loadOriginalOnce(active.id, original)
+    }
+
+    fun saveLinkToGroup(
+        url: String,
+        group: String,
+    ) {
+        val state = _uiState.value
+        val parent = state.tabs.find { it.id == state.linkContextTabId }
+        dismissLinkContextMenu()
+        if (parent == null || group.isBlank() || UrlParser.parse(url)?.scheme !in setOf("http", "https")) return
+        val tab = BrowserTab(url = url, group = group.trim(), isIncognito = parent.isIncognito, isDeferred = true)
+        _uiState.update { it.copy(tabs = it.tabs + tab) }
         scheduleSessionPersist(immediate = true)
     }
 
-    fun closeAllTabs() {
-        if (_uiState.value.isFullscreenVideo) exitFullscreenVideo()
-        webViewPool.keys.toList().forEach { destroyWebView(it, keepHistoryForReuse = false) }
-        pendingRedirectTargets.clear()
+    fun closeTab(tabId: String) = closeTabs(setOf(tabId))
 
-        val freshTab =
-            BrowserTab(
-                id = UUID.randomUUID().toString(),
-                url = _uiState.value.searchEngine.homeUrl,
-            )
-        _uiState.update { current ->
-            current.copy(
-                tabs = listOf(freshTab),
-                activeTabId = freshTab.id,
-                isTabsSheetVisible = false,
-                isFindInPageVisible = false,
-            )
+    fun closeTabs(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        if (_uiState.value.isFullscreenVideo && _uiState.value.activeTabId in ids) exitFullscreenVideo()
+        ids.forEach { id ->
+            blockedOriginals.remove(id)
+            askedRedirects.remove(id)
+            destroyWebView(id, keepHistoryForReuse = false)
+            pendingRedirectTargets.remove(id)
         }
+        _uiState.update { it.afterClosing(ids) }
         deleteIncognitoProfileIfUnused()
         scheduleSessionPersist(immediate = true)
     }
@@ -693,6 +716,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun selectTab(tabId: String) {
+        if (_uiState.value.tabs.none { it.id == tabId }) return
         captureActiveTabThumbnail()
         webViewPool[_uiState.value.activeTabId]?.clearMatches()
         _uiState.update { current ->
@@ -700,7 +724,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 tabs =
                     current.tabs.map { tab ->
                         // lastActiveAt drives the tab switcher's recent sort (4.5).
-                        if (tab.id == tabId) tab.copy(lastActiveAt = System.currentTimeMillis()) else tab
+                        if (tab.id == tabId) {
+                            tab.copy(
+                                lastActiveAt = System.currentTimeMillis(),
+                                isDeferred = false,
+                            )
+                        } else {
+                            tab
+                        }
                     },
                 activeTabId = tabId,
                 isTabsSheetVisible = false,
@@ -715,6 +746,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun setTabsSheetVisible(visible: Boolean) {
+        if (visible) captureActiveTabThumbnail()
         _uiState.update { it.copy(isTabsSheetVisible = visible) }
     }
 
@@ -1216,23 +1248,23 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         blockedOriginals.remove(currentTabId)
         askedRedirects.remove(currentTabId)
         val resolved = resolveRedirection(targetUrl, currentTabId, allowQueryParamStrip = !isSearchFallback)
-        if (resolved == BLOCKED_NAVIGATION) return
-        if (resolved == null) {
+        if (resolved != BLOCKED_NAVIGATION) loadSubmission(currentTabId, targetUrl, resolved)
+    }
+
+    private fun loadSubmission(
+        currentTabId: String,
+        targetUrl: String,
+        resolved: String?,
+    ) {
+        if (resolved == null || _uiState.value.activeTab?.lastRedirect?.redirectedUrl != resolved) {
             // A fresh, unredirected navigation: the tab is now about this link.
-            _uiState.update { current ->
-                current.copy(
-                    tabs =
-                        current.tabs.map { tab ->
-                            if (tab.id == currentTabId) {
-                                tab.copy(originalUrl = trimmed, lastRedirect = null)
-                            } else {
-                                tab
-                            }
-                        },
-                )
-            }
+            setDirectNavigation(currentTabId, targetUrl, resolved ?: targetUrl)
         }
 
+        // This may be the first submission from the native start page. The AndroidView
+        // factory must not run the same decision again after attaching the new WebView.
+        pendingRedirectTargets[currentTabId] = mutableSetOf(resolved ?: targetUrl)
+        setPageError(currentTabId, false)
         updateTabUrl(currentTabId, resolved ?: targetUrl)
         val webView = webViewPool[currentTabId]
         if (webView != null) {
@@ -1240,8 +1272,27 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    private fun setDirectNavigation(
+        tabId: String,
+        original: String,
+        destination: String,
+    ) {
+        _uiState.update { current ->
+            current.copy(
+                tabs =
+                    current.tabs.map { tab ->
+                        if (tab.id == tabId) {
+                            tab.copy(lastRedirect = null).navigatedTo(destination).copy(originalUrl = original)
+                        } else {
+                            tab
+                        }
+                    },
+            )
+        }
+    }
+
     fun reloadActiveTab() {
-        val active = _uiState.value.activeTab ?: return
+        val active = _uiState.value.activeTab?.takeUnless { it.isStartPage } ?: return
         if (active.rendererLost) {
             _uiState.update { current ->
                 current.copy(
@@ -1268,9 +1319,37 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         return if (webView != null && webView.canGoBack()) {
             webView.goBack()
             true
+        } else if (_uiState.value.activeTab?.returnToStart == true) {
+            resetToStart(activeId)
+            true
         } else {
             false
         }
+    }
+
+    private fun resetToStart(tabId: String) {
+        destroyWebView(tabId, keepHistoryForReuse = false)
+        pendingRedirectTargets.remove(tabId)
+        blockedOriginals.remove(tabId)
+        askedRedirects.remove(tabId)
+        _uiState.update { state ->
+            state.copy(
+                tabs =
+                    state.tabs.map { tab ->
+                        if (tab.id == tabId) {
+                            BrowserTab(
+                                id = tab.id,
+                                isIncognito = tab.isIncognito,
+                                group = tab.group,
+                                createdAt = tab.createdAt,
+                            )
+                        } else {
+                            tab
+                        }
+                    },
+            )
+        }
+        scheduleSessionPersist()
     }
 
     fun goForwardActiveTab(): Boolean {
@@ -1328,6 +1407,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         cleanedQueryUrl(workingUrl, allowQueryParamStrip)?.let { workingUrl = it }
 
         return routeAndApply(workingUrl, tabId, originalForRecord = url)
+            ?: workingUrl.takeIf { it != url }
     }
 
     /**
@@ -1383,7 +1463,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         return applyRedirectDecision(tabId, original, result)
     }
 
-    private fun applyRedirectDecision(tabId: String, original: String, result: RoutingResult.Redirect): String {
+    private fun applyRedirectDecision(
+        tabId: String,
+        original: String,
+        result: RoutingResult.Redirect,
+    ): String {
         // Local, per-route usage counter (A6) + privacy counters (3.4).
         val strippedCount = strippedParamCount(result.originalUrl)
         viewModelScope.launch {
@@ -1519,9 +1603,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     @Suppress("ReturnCount")
     private fun computeInstanceAlternatives(tab: BrowserTab? = _uiState.value.activeTab): InstanceAlternatives? {
         val manifest = cachedManifest ?: return null
-        if (!cachedSettings.routingEnabled) return null
-        val activeTab = tab ?: return null
-        val original = activeTab.originalUrl ?: return null
+        if (!cachedSettings.routingEnabled || cachedSettings.isRoutingPaused()) return null
+        val original = tab?.routeSourceUrl ?: return null
         val route = RouteMatcher(manifest).match(BrowserTab.hostOf(original)) ?: return null
         if (route.id in cachedSettings.disabledRoutes) return null
         val frontendId = cachedSettings.selectedFrontends[route.id] ?: route.frontends.first().id
@@ -1529,11 +1612,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         if (!Strategy.requiresInstances(frontend.strategy)) return null
 
         val currentInstance =
-            activeTab.lastRedirect
+            tab.lastRedirect
                 ?.takeIf { it.routeId == route.id && it.frontendId == frontend.id }
                 ?.instance
                 ?: frontend.instances.firstOrNull { instance ->
-                    BrowserTab.hostOf(activeTab.url) == BrowserTab.hostOf(instance)
+                    BrowserTab.hostOf(tab.url) == BrowserTab.hostOf(instance)
                 }
         return InstanceAlternatives(
             routeId = route.id,
@@ -1556,6 +1639,31 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         return Pair(route?.name ?: routeId.orEmpty(), frontend?.name ?: frontendId.orEmpty())
     }
 
+    private fun restoreTab(persisted: PersistedTab): BrowserTab {
+        val notice =
+            persisted.routeId?.takeIf { persisted.url.isNotEmpty() && !persisted.deferred }?.let { rid ->
+                val (serviceName, frontendName) = routeNames(cachedManifest, rid, persisted.frontendId)
+                RedirectNotice(
+                    originalUrl = persisted.originalUrl ?: persisted.url,
+                    redirectedUrl = persisted.url,
+                    serviceName = serviceName,
+                    frontendName = frontendName,
+                    routeId = rid,
+                    frontendId = persisted.frontendId,
+                    instance = persisted.instance,
+                )
+            }
+        return BrowserTab(
+            url = persisted.url,
+            title = BrowserTab.hostOf(persisted.url),
+            lastRedirect = notice,
+            originalUrl = persisted.originalUrl?.takeIf { notice != null },
+            createdAt = persisted.createdAtEpochMillis.takeIf { it > 0 } ?: System.currentTimeMillis(),
+            group = persisted.group,
+            isDeferred = persisted.deferred && persisted.url.isNotEmpty(),
+        )
+    }
+
     /**
      * Restores the persisted open-tab session on cold start so a process
      * death does not drop every open tab. Only URLs and redirect metadata
@@ -1569,50 +1677,25 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val restoredTabs =
             session.tabs
                 .asSequence()
-                .filter { it.url.startsWith("http", ignoreCase = true) }
+                .filter { it.url.isEmpty() || UrlParser.parse(it.url)?.scheme in setOf("http", "https") }
                 .filter { persisted -> isTabFreshEnough(persisted, staleCutoff) }
                 .take(MAX_RESTORED_TABS)
-                .map { persisted ->
-                    val notice =
-                        persisted.routeId?.let { rid ->
-                            val (serviceName, frontendName) = routeNames(cachedManifest, rid, persisted.frontendId)
-                            RedirectNotice(
-                                originalUrl = persisted.originalUrl ?: persisted.url,
-                                redirectedUrl = persisted.url,
-                                serviceName = serviceName,
-                                frontendName = frontendName,
-                                routeId = rid,
-                                frontendId = persisted.frontendId,
-                                instance = persisted.instance,
-                            )
-                        }
-                    BrowserTab(
-                        url = persisted.url,
-                        title = BrowserTab.hostOf(persisted.url),
-                        lastRedirect = notice,
-                        originalUrl = persisted.originalUrl?.takeIf { notice != null },
-                        createdAt = persisted.createdAtEpochMillis.takeIf { it > 0 } ?: System.currentTimeMillis(),
-                        group = persisted.group,
-                    )
-                }.toList()
+                .map(::restoreTab).toList()
         if (restoredTabs.isEmpty()) return
-        val restoredActiveId = restoredTabs[session.activeIndex.coerceIn(0, restoredTabs.lastIndex)].id
+        val restoredActiveId =
+            session.tabs.getOrNull(session.activeIndex)?.let { selected ->
+                restoredTabs.firstOrNull {
+                    it.url == selected.url &&
+                        (selected.createdAtEpochMillis == 0L || it.createdAt == selected.createdAtEpochMillis)
+                }?.id
+            }
         _uiState.update { current ->
             // Loading the session suspends on DataStore, so on a cold start the
             // launching intent (an external link) has usually already opened its
             // tab by now. Keep those tabs — and their focus — instead of
             // overwriting them with the restored session; only the placeholder
             // start tab is replaced.
-            val arrivedTabs = current.tabs.filterNot { it.id == initialTab.id }
-            val keptRestored =
-                restoredTabs.filterNot { restored ->
-                    arrivedTabs.any { it.url == restored.url || it.originalUrl == restored.url }
-                }
-            val activeId =
-                current.activeTabId.takeIf { id -> arrivedTabs.any { it.id == id } }
-                    ?: restoredActiveId.takeIf { id -> keptRestored.any { it.id == id } }
-                    ?: (keptRestored + arrivedTabs).first().id
-            current.copy(tabs = keptRestored + arrivedTabs, activeTabId = activeId)
+            current.restoreTabs(restoredTabs, initialTab.id, restoredActiveId)
         }
         // The banner derives from the active tab's notice; a session restored
         // from a previous run must not announce its old redirects again, so
@@ -1667,29 +1750,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun persistSession() {
-        val state = _uiState.value
-        var activeIndex = 0
-        val tabs =
-            buildList {
-                state.tabs.forEachIndexed { index, tab ->
-                    val url = tab.url
-                    // Incognito tabs die with the process by definition.
-                    if (tab.isIncognito || !url.startsWith("http", ignoreCase = true)) return@forEachIndexed
-                    if (tab.id == state.activeTabId) activeIndex = size
-                    add(
-                        PersistedTab(
-                            url = url,
-                            originalUrl = tab.originalUrl,
-                            routeId = tab.lastRedirect?.routeId,
-                            frontendId = tab.lastRedirect?.frontendId,
-                            instance = tab.lastRedirect?.instance,
-                            createdAtEpochMillis = tab.createdAt,
-                            group = tab.group,
-                        ),
-                    )
-                }
-            }
-        browserDataRepository.saveSession(PersistedSession(tabs = tabs, activeIndex = activeIndex))
+        initialStateLoaded.await()
+        browserDataRepository.saveSession(_uiState.value.sessionSnapshot())
     }
 
     /**
@@ -1896,10 +1958,11 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         tab: BrowserTab?,
         isReplacement: Boolean,
     ) {
-        val target = tab?.url ?: BrowserTab.DEFAULT_HOME_URL
+        if (tab == null || tab.isStartPage || tab.isDeferred) return
+        val target = tab.url
         // A tab carrying redirect metadata is already sitting on a resolved
         // destination: load it as-is instead of routing it a second time.
-        val alreadyRouted = tab?.lastRedirect != null || pendingRedirectTargets[tabId]?.contains(target) == true
+        val alreadyRouted = tab.routeSourceUrl != null || pendingRedirectTargets[tabId]?.contains(target) == true
         if (isReplacement || alreadyRouted) {
             if (alreadyRouted) {
                 pendingRedirectTargets.getOrPut(tabId) { mutableSetOf() }.add(target)
@@ -2499,6 +2562,14 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         fallback: OriginalFallback?,
     ): String {
         if (fallback == OriginalFallback.ASK) blockedOriginals[tabId] = url else blockedOriginals.remove(tabId)
+        _uiState.update { state ->
+            state.copy(
+                tabs =
+                    state.tabs.map { tab ->
+                        if (tab.id == tabId && tab.isStartPage) tab.copy(returnToStart = true) else tab
+                    },
+            )
+        }
         setPageError(tabId, true)
         return BLOCKED_NAVIGATION
     }
@@ -2515,8 +2586,13 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val result = askedRedirects.remove(tabId) ?: return
         val original = blockedOriginals.remove(tabId) ?: result.originalUrl
         val destination = applyRedirectDecision(tabId, original, result)
+        updateTabUrl(tabId, destination)
         webViewPool[tabId]?.loadUrl(destination)
     }
+
+    fun canChangeInstance(): Boolean = computeInstanceAlternatives() != null
+
+    fun pendingAddress(tabId: String): String? = blockedOriginals[tabId]
 
     fun canOpenAskedAlternative(tabId: String): Boolean = tabId in askedRedirects
 
@@ -2527,15 +2603,26 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         original: String,
     ) {
         if (UrlParser.parse(original)?.scheme !in setOf("http", "https")) return
-        pendingRedirectTargets.getOrPut(tabId) { mutableSetOf() }.add(original)
+        pendingRedirectTargets[tabId] = mutableSetOf(original)
         _uiState.update { state ->
             state.copy(
                 tabs =
                     state.tabs.map { tab ->
-                        if (tab.id == tabId) tab.copy(url = original, lastRedirect = null, pageError = false) else tab
+                        if (tab.id == tabId) {
+                            tab.copy(
+                                url = original,
+                                originalUrl = null,
+                                lastRedirect = null,
+                                pageError = false,
+                                returnToStart = tab.isStartPage || tab.returnToStart,
+                            )
+                        } else {
+                            tab
+                        }
                     },
             )
         }
+        scheduleSessionPersist()
         webViewPool[tabId]?.loadUrl(original)
     }
 
@@ -2604,7 +2691,10 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         webViewPool[tabId]?.loadUrl(result.redirectedUrl)
     }
 
-    private fun recordRecoveredLoad(tabId: String, url: String) {
+    private fun recordRecoveredLoad(
+        tabId: String,
+        url: String,
+    ) {
         val tab = _uiState.value.tabs.find { it.id == tabId } ?: return
         val successfulRetry = tab.failoverAttempts > 0 && !tab.pageError && tab.lastRedirect?.redirectedUrl == url
         if (tab.isIncognito || !successfulRetry) return
@@ -2751,20 +2841,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     // --- tab switcher extras (4.5) ---
 
-    fun closeOtherTabs(keepTabId: String) {
-        _uiState.value.tabs.filter { it.id != keepTabId }.forEach { tab ->
-            destroyWebView(tab.id, keepHistoryForReuse = false)
-            pendingRedirectTargets.remove(tab.id)
-        }
-        _uiState.update { current ->
-            val kept = current.tabs.filter { it.id == keepTabId }
-            if (kept.isEmpty()) return@update current
-            current.copy(tabs = kept, activeTabId = keepTabId, isTabsSheetVisible = false)
-        }
-        deleteIncognitoProfileIfUnused()
-        scheduleSessionPersist(immediate = true)
-    }
-
     fun assignTabGroup(
         tabId: String,
         group: String?,
@@ -2787,7 +2863,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun closeIncognitoTabs() {
-        _uiState.value.tabs.filter { it.isIncognito }.forEach { tab -> closeTab(tab.id) }
+        closeTabs(_uiState.value.tabs.filter { it.isIncognito }.map { it.id }.toSet())
     }
 
     // --- reader mode (4.4) ---
@@ -2871,7 +2947,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             current.copy(
                 tabs =
                     current.tabs.map { tab ->
-                        if (tab.id == tabId) tab.copy(url = url) else tab
+                        if (tab.id == tabId) tab.navigatedTo(url) else tab
                     },
             )
         }
@@ -3030,6 +3106,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             favicon: Bitmap?,
         ) {
             super.onPageStarted(view, url, favicon)
+            if (webViewPool[tabId] !== view) return
             // A new navigation attempt starts with a clean slate: the error
             // page of the previous load must not linger over fresh content,
             // and the blocker counter belongs to the page being loaded now.
@@ -3037,18 +3114,9 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             resetBlockedCount(tabId)
             if (_uiState.value.isFullscreenVideo) clearFullscreenVideoState()
             if (url != null) {
-                if (pendingRedirectTargets[tabId]?.contains(url) == true) {
-                    // This is the resolved destination of a redirect we already
-                    // performed: keep the tab's original-link metadata intact.
-                    updateTabUrl(tabId, url)
-                    updateTabFavicon(tabId, favicon)
-                    updateTabLoading(tabId, isLoading = true, progress = 10)
-                    if (tabId == _uiState.value.activeTabId) {
-                        _uiState.update { it.copy(findMatchCount = 0, findActiveMatchIndex = 0) }
-                    }
-                    return
-                }
-                val redirected = resolveRedirection(url, tabId)
+                // A resolved target already passed the routing engine.
+                val pending = pendingRedirectTargets[tabId]?.contains(url) == true
+                val redirected = if (pending) null else resolveRedirection(url, tabId)
                 if (redirected != null && redirected != url) {
                     view?.stopLoading()
                     if (redirected != BLOCKED_NAVIGATION) view?.loadUrl(redirected)
@@ -3137,13 +3205,35 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             }
         }
 
+        private fun acceptsCompletion(
+            view: WebView,
+            url: String?,
+        ): Boolean {
+            if (webViewPool[tabId] !== view || (view.url != null && view.url != url)) return false
+            val current = _uiState.value.tabs.find { it.id == tabId }
+            return current != null && (current.url == url || !isPendingRedirect(tabId))
+        }
+
+        private fun recordVisit(
+            pageTitle: String,
+            url: String,
+        ) {
+            val tab = _uiState.value.tabs.find { it.id == tabId } ?: return
+            if (!tab.isIncognito && tab.isWebAddress()) {
+                val limit = cachedSettings.historyLimit.coerceAtLeast(0)
+                viewModelScope.launch { browserDataRepository.addHistory(pageTitle, url, limit) }
+            }
+        }
+
         override fun onPageFinished(
             view: WebView?,
             url: String?,
         ) {
             super.onPageFinished(view, url)
+            if (view == null || !acceptsCompletion(view, url)) return
             if (url != null) {
-                val pageTitle = view?.title ?: url
+                pendingRedirectTargets.remove(tabId)
+                val pageTitle = view.title ?: url
                 updateTabUrl(tabId, url)
                 updateTabTitle(tabId, pageTitle)
                 val interstitial = InstanceFailover.looksLikeBotInterstitial(pageTitle)
@@ -3154,26 +3244,17 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 }
                 MediaPlaybackBus.setMeta(pageTitle, BrowserTab.hostOf(url))
                 injectPageScripts(view)
-                val isIncognito = _uiState.value.tabs.find { it.id == tabId }?.isIncognito == true
-                if (!isIncognito &&
-                    url != BrowserTab.DEFAULT_HOME_URL &&
-                    !url.equals("about:blank", ignoreCase = true)
-                ) {
-                    val limit = _uiState.value.let { cachedSettings.historyLimit }.coerceAtLeast(0)
-                    viewModelScope.launch {
-                        browserDataRepository.addHistory(pageTitle, url, limit)
-                    }
-                }
+                recordVisit(pageTitle, url)
             }
             updateTabLoading(tabId, isLoading = false, progress = 100)
             updateTabNavigation(
                 tabId = tabId,
-                canGoBack = view?.canGoBack() == true,
-                canGoForward = view?.canGoForward() == true,
+                canGoBack = view.canGoBack(),
+                canGoForward = view.canGoForward(),
             )
             val findState = _uiState.value
             if (tabId == findState.activeTabId && findState.isFindInPageVisible && findState.findQuery.isNotBlank()) {
-                view?.findAllAsync(findState.findQuery)
+                view.findAllAsync(findState.findQuery)
             }
         }
 
@@ -3275,11 +3356,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             newProgress: Int,
         ) {
             super.onProgressChanged(view, newProgress)
+            if (view == null || webViewPool[tabId] !== view) return
             updateTabLoading(tabId, isLoading = newProgress < 100, progress = newProgress)
             updateTabNavigation(
                 tabId = tabId,
-                canGoBack = view?.canGoBack() == true,
-                canGoForward = view?.canGoForward() == true,
+                canGoBack = view.canGoBack(),
+                canGoForward = view.canGoForward(),
             )
         }
 
@@ -3288,7 +3370,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             title: String?,
         ) {
             super.onReceivedTitle(view, title)
-            if (!title.isNullOrBlank()) {
+            if (view != null && webViewPool[tabId] === view && !title.isNullOrBlank()) {
                 updateTabTitle(tabId, title)
             }
         }
@@ -3298,7 +3380,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
             icon: Bitmap?,
         ) {
             super.onReceivedIcon(view, icon)
-            if (icon != null) {
+            if (view != null && webViewPool[tabId] === view && icon != null) {
                 updateTabFavicon(tabId, icon)
             }
         }

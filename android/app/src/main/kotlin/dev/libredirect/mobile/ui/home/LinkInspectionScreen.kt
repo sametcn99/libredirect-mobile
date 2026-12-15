@@ -47,11 +47,13 @@ import dev.libredirect.mobile.ui.settings.SettingsChoice
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LinkInspectionScreen(
-    text: String,
+    initialText: String,
     inspect: suspend (String) -> LinkInspection,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    var draft by remember(initialText) { mutableStateOf(initialText) }
+    var text by remember(initialText) { mutableStateOf(initialText) }
     val matches = remember(text) { UrlCandidate.matches(text).toList() }
     var results by remember(text) { mutableStateOf<List<LinkInspection>>(emptyList()) }
     var oneTimeTarget by remember(text) { mutableStateOf<String?>(null) }
@@ -103,7 +105,28 @@ internal fun LinkInspectionScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (matches.isEmpty()) item { Text(stringResource(R.string.home_quick_link_error)) }
+            item {
+                androidx.compose.material3.OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    label = { Text(stringResource(R.string.layout_link)) },
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    onClick = {
+                        val raw = draft.trim()
+                        text =
+                            if (raw.contains('.') && raw.none { it.isWhitespace() } && "://" !in raw) {
+                                "https://$raw"
+                            } else {
+                                raw
+                            }
+                    },
+                    enabled = draft.isNotBlank(),
+                ) { Text(stringResource(R.string.inspect_title)) }
+            }
+            if (text.isNotBlank() && matches.isEmpty()) item { Text(stringResource(R.string.home_quick_link_error)) }
             if (matches.isNotEmpty() && results.isEmpty()) item { Text(stringResource(R.string.inspect_loading)) }
             itemsIndexed(results) { index, result ->
                 if (results.size == 1) {

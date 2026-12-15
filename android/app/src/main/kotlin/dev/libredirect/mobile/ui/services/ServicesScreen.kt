@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -77,6 +77,7 @@ private enum class ServiceFilter(
 @Suppress("CyclomaticComplexMethod")
 @Composable
 fun ServicesScreen(
+    onBack: () -> Unit,
     state: MainUiState,
     onServiceClick: (String) -> Unit,
     onServiceEnabledChange: (String, Boolean) -> Unit,
@@ -109,9 +110,10 @@ fun ServicesScreen(
         }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
+                navigationIcon = { dev.libredirect.mobile.ui.BrowserBackButton(onBack) },
                 title = { Text(stringResource(R.string.services_title), fontWeight = FontWeight.Bold) },
             )
         },

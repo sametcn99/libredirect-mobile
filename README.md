@@ -4,40 +4,50 @@ LibRedirect Mobile is an Android app that routes links from large online service
 
 Routing rules live in a declarative manifest. This design lets the service catalog evolve without adding service-specific routing code to the Android client.
 
+## Using the browser
+
+The launcher resumes your last normal session or displays a local new tab. No search engine page is requested for an empty tab. Open **⋮ → Customize browser** to start on a new tab or the routing dashboard instead, move the toolbar to the top, switch between one and two rows, select a shortcut or turn off gestures. The same controls are in Settings.
+
+- Tap the address field to search the web or match open tabs, bookmarks and history locally. **Inspect before opening** previews a link. A private tab only suggests other private tabs.
+- Edit pinned sites from the start page. The wallpaper, shortcuts, recent tabs, saved bookmarks, frequent sites and privacy summary can each be hidden. The routing controls stay available.
+- Tap the site icon to check the actual host, HTTPS status and routing details. On a redirected page you can change instances or open the original once. **⋮ → Page tools** contains reader mode, find, appearance, printing and other actions.
+- Tap the tab counter or swipe the toolbar toward the center of the screen. Swipe horizontally to move between tabs in the same profile. Search, group or close tabs from the full-screen tray. Long-press a link to save it to a group without loading it.
+- **⋮ → Routing** opens the management dashboard. **⋮ → Services** opens the service catalog. Android link handling and the destination used after rewriting a link are independent settings.
+
 ## Screenshots
 
-All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 20). Expand any section to view the images.
+LibRedirect Mobile **v1.4.0** (build 27) on Android 12. Open a section and select any screenshot for the full-size image.
 
 <details>
-<summary><strong>Home &amp; Service Catalog</strong> (6 screenshots)</summary>
+<summary><strong>Start page &amp; navigation</strong> (6 screenshots)</summary>
 
 <table>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/home.png" alt="Home screen in light mode" width="195" /><br />
-      <sub><b>Home (Light)</b><br />Quick link tester, privacy activity counters, and quick actions</sub>
+    <td align="center">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" alt="New tab in dark mode" width="212" /></a><br />
+      New tab in dark mode
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/home-dark.png" alt="Home screen in dark mode" width="195" /><br />
-      <sub><b>Home (Dark)</b><br />Adaptive dark theme with live stats and quick navigation</sub>
+    <td align="center">
+      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" alt="New tab in light mode" width="212" /></a><br />
+      New tab in light mode
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/home-services.png" alt="Popular services on Home screen" width="195" /><br />
-      <sub><b>Popular Services</b><br />Featured frontend cards highlighted on the Home dashboard</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-menu.png"><img src="docs/screenshots/browser-menu.png" alt="Browser menu" width="212" /></a><br />
+      Browser menu
     </td>
   </tr>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/services.png" alt="Redirect Services catalog screen" width="195" /><br />
-      <sub><b>Redirect Services</b><br />Searchable catalog with status and category filters</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-customize.png"><img src="docs/screenshots/browser-customize.png" alt="Toolbar and start page options" width="212" /></a><br />
+      Toolbar and start page options
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/service-detail.png" alt="YouTube service detail screen" width="195" /><br />
-      <sub><b>Service Detail</b><br />Redirect mode, frontend choice, instances, and custom URL</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-address.png"><img src="docs/screenshots/browser-address.png" alt="Address editor" width="212" /></a><br />
+      Address editor
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/service-detail-health.png" alt="Instance health latency checks" width="195" /><br />
-      <sub><b>Instance Health</b><br />On-demand latency probes and reachability indicators</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-tabs.png"><img src="docs/screenshots/browser-tabs.png" alt="Tab overview" width="212" /></a><br />
+      Tab overview
     </td>
   </tr>
 </table>
@@ -45,60 +55,49 @@ All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 2
 </details>
 
 <details>
-<summary><strong>Built-in Multi-Tab Browser</strong> (11 screenshots)</summary>
+<summary><strong>Link handling &amp; services</strong> (9 screenshots)</summary>
 
 <table>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-routed.png" alt="Built-in browser showing YouTube routed to Invidious" width="195" /><br />
-      <sub><b>Routed Browsing</b><br />YouTube link automatically routed to an Invidious frontend</sub>
+    <td align="center">
+      <a href="docs/screenshots/home-services.png"><img src="docs/screenshots/home-services.png" alt="Routing dashboard" width="212" /></a><br />
+      Routing dashboard
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-menu.png" alt="In-app browser menu sheet" width="195" /><br />
-      <sub><b>Browser Menu</b><br />Page theme, text zoom, original link actions, reader, and print</sub>
+    <td align="center">
+      <a href="docs/screenshots/routing-setup.png"><img src="docs/screenshots/routing-setup.png" alt="Supported links only" width="212" /></a><br />
+      Supported links only
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-instance-picker.png" alt="Try another instance picker dialog" width="195" /><br />
-      <sub><b>Try Another Instance</b><br />Quick instance switcher with live latency measurement</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-site-settings.png" alt="Per-site browser settings sheet" width="195" /><br />
-      <sub><b>Site Settings</b><br />Per-host JavaScript, desktop mode, dark mode, and blocking</sub>
+    <td align="center">
+      <a href="docs/screenshots/routing-domains.png"><img src="docs/screenshots/routing-domains.png" alt="Android domain selections" width="212" /></a><br />
+      Android domain selections
     </td>
   </tr>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-tabs.png" alt="Open Tabs switcher with normal and incognito tabs" width="195" /><br />
-      <sub><b>Open Tabs</b><br />Live preview cards, incognito tabs, and Close All action</sub>
+    <td align="center">
+      <a href="docs/screenshots/services.png"><img src="docs/screenshots/services.png" alt="Service catalog" width="212" /></a><br />
+      Service catalog
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-tabs-close-dialog.png" alt="Close All tabs confirmation dialog" width="195" /><br />
-      <sub><b>Close All Dialog</b><br />Clear all tabs or keep the active tab with stacked actions</sub>
+    <td align="center">
+      <a href="docs/screenshots/service-detail.png"><img src="docs/screenshots/service-detail.png" alt="YouTube routing" width="212" /></a><br />
+      YouTube routing
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-reader.png" alt="Reader Mode article view" width="195" /><br />
-      <sub><b>Reader Mode</b><br />Clean distraction-free typography for readable articles</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-find.png" alt="Find in Page search bar and highlighted matches" width="195" /><br />
-      <sub><b>Find in Page</b><br />In-page query bar with match count and highlighted hits</sub>
+    <td align="center">
+      <a href="docs/screenshots/service-detail-health.png"><img src="docs/screenshots/service-detail-health.png" alt="Instance settings" width="212" /></a><br />
+      Instance settings
     </td>
   </tr>
-</table>
-
-<table>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-bookmarks.png" alt="Browser bookmarks sheet with import and export" width="195" /><br />
-      <sub><b>Bookmarks</b><br />Saved pages with JSON import and export</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-picker.png"><img src="docs/screenshots/browser-picker.png" alt="Target browser" width="212" /></a><br />
+      Target browser
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-history.png" alt="Searchable browser history sheet" width="195" /><br />
-      <sub><b>History</b><br />Searchable browsing log with one-tap Clear History</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-routed.png"><img src="docs/screenshots/browser-routed.png" alt="Redirected page" width="212" /></a><br />
+      Redirected page
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-clear-data.png" alt="Clear cookies and cache confirmation dialog" width="195" /><br />
-      <sub><b>Clear Cookies &amp; Cache</b><br />Per-site data cleanup dialog (shown in Dark Mode)</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-instance-picker.png"><img src="docs/screenshots/browser-instance-picker.png" alt="Switch instances" width="212" /></a><br />
+      Switch instances
     </td>
   </tr>
 </table>
@@ -106,17 +105,49 @@ All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 2
 </details>
 
 <details>
-<summary><strong>Download Manager</strong> (2 screenshots)</summary>
+<summary><strong>Browsing &amp; downloads</strong> (9 screenshots)</summary>
 
 <table>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/download-pre-prompt.png" alt="Confirm download pre-prompt sheet" width="195" /><br />
-      <sub><b>Pre-Download Prompt</b><br />Tracker stripping summary, editable filename, Wi-Fi-only toggle</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-site-settings.png"><img src="docs/screenshots/browser-site-settings.png" alt="Site settings" width="212" /></a><br />
+      Site settings
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/downloads-sheet.png" alt="In-app Downloads manager sheet" width="195" /><br />
-      <sub><b>Downloads Sheet</b><br />Live progress, speed/ETA, type filters, Pause all, and tracker chip</sub>
+    <td align="center">
+      <a href="docs/screenshots/browser-tools.png"><img src="docs/screenshots/browser-tools.png" alt="Page tools" width="212" /></a><br />
+      Page tools
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-reader.png"><img src="docs/screenshots/browser-reader.png" alt="Reader mode" width="212" /></a><br />
+      Reader mode
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/browser-find.png"><img src="docs/screenshots/browser-find.png" alt="Find in page" width="212" /></a><br />
+      Find in page
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-bookmarks.png"><img src="docs/screenshots/browser-bookmarks.png" alt="Bookmarks" width="212" /></a><br />
+      Bookmarks
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-history.png"><img src="docs/screenshots/browser-history.png" alt="Browsing history" width="212" /></a><br />
+      Browsing history
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/download-pre-prompt.png"><img src="docs/screenshots/download-pre-prompt.png" alt="Confirm download" width="212" /></a><br />
+      Confirm download
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/downloads-sheet.png"><img src="docs/screenshots/downloads-sheet.png" alt="Download manager" width="212" /></a><br />
+      Download manager
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-tabs-close-dialog.png"><img src="docs/screenshots/browser-tabs-close-dialog.png" alt="Close tabs" width="212" /></a><br />
+      Close tabs
     </td>
   </tr>
 </table>
@@ -124,43 +155,45 @@ All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 2
 </details>
 
 <details>
-<summary><strong>Settings, Custom Rules &amp; Diagnostics</strong> (8 screenshots)</summary>
+<summary><strong>Preferences &amp; diagnostics</strong> (8 screenshots)</summary>
 
 <table>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/settings.png" alt="Settings and Info screen" width="195" /><br />
-      <sub><b>Settings &amp; Info</b><br />Default browser, language, search engine, and clipboard tools</sub>
+    <td align="center">
+      <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="Settings" width="212" /></a><br />
+      Settings
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/settings-privacy.png" alt="Privacy, tracking protection, and failover settings" width="195" /><br />
-      <sub><b>Privacy &amp; Failover</b><br />Short link resolution, custom params, blocklists, and failover</sub>
+    <td align="center">
+      <a href="docs/screenshots/settings-language.png"><img src="docs/screenshots/settings-language.png" alt="Choose language" width="212" /></a><br />
+      Choose language
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/settings-downloads.png" alt="Browser behavior and download preferences" width="195" /><br />
-      <sub><b>Browser &amp; Downloads</b><br />Toolbar auto-hide, incognito cleanup, and download defaults</sub>
-    </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/settings-language.png" alt="Language selection dialog" width="195" /><br />
-      <sub><b>Language Picker</b><br />System default, English, and Türkçe localization</sub>
+    <td align="center">
+      <a href="docs/screenshots/settings-privacy.png"><img src="docs/screenshots/settings-privacy.png" alt="Privacy preferences" width="212" /></a><br />
+      Privacy preferences
     </td>
   </tr>
   <tr>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/browser-picker.png" alt="Default browser picker screen" width="195" /><br />
-      <sub><b>Default Browser</b><br />Choose between the built-in browser and installed apps</sub>
+    <td align="center">
+      <a href="docs/screenshots/settings-downloads.png"><img src="docs/screenshots/settings-downloads.png" alt="Download preferences" width="212" /></a><br />
+      Download preferences
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/exceptions.png" alt="Domain routing exceptions screen" width="195" /><br />
-      <sub><b>Exceptions</b><br />Host/wildcard bypass rules and links opened from other apps</sub>
+    <td align="center">
+      <a href="docs/screenshots/exceptions.png"><img src="docs/screenshots/exceptions.png" alt="Routing exceptions" width="212" /></a><br />
+      Routing exceptions
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/custom-services.png" alt="Custom services creator screen" width="195" /><br />
-      <sub><b>Custom Services</b><br />3-step custom domain-to-frontend rule builder</sub>
+    <td align="center">
+      <a href="docs/screenshots/custom-services.png"><img src="docs/screenshots/custom-services.png" alt="Custom services" width="212" /></a><br />
+      Custom services
     </td>
-    <td align="center" valign="top">
-      <img src="docs/screenshots/diagnostics.png" alt="Local diagnostics screen" width="195" /><br />
-      <sub><b>Diagnostics</b><br />Local app/WebView info, routing counts, flags, and error log</sub>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/browser-clear-data.png"><img src="docs/screenshots/browser-clear-data.png" alt="Clear browsing data" width="212" /></a><br />
+      Clear browsing data
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" alt="Diagnostics" width="212" /></a><br />
+      Diagnostics
     </td>
   </tr>
 </table>
@@ -182,8 +215,8 @@ All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 2
 - **Instance health panel**: The service detail screen lists every instance with Fast/Slow/Unreachable/Not-measured/Cooldown badges, a "measure all" action, and an optional daily background measurement.
 - **Per-service control**: Enable or disable individual services, choose the frontend for each service, set a service to **ask every time**, and pick an instance (Automatic / Fastest / Pinned / Custom). Choose a destination app per service or domain and decide how unavailable alternatives fall back.
 - **Routing exceptions**: Host, host/path, and wildcard (`*.example.com`) rules, plus per-app exclusions based on the sending app's referrer (a convenience, not a security guarantee).
-- **Temporary pause**: Pause routing for 15 minutes, an hour, or until you turn it back on — from the Home card or the Quick Settings tile.
-- **"Why?" explainer**: Use **Inspect links** on Home or **LibRedirect · Clean links** in Android share. Compare the incoming, cleaned and alternative links, then copy, share, open the selected destination, or open the original once. For a message with several links, select which ones to clean and share the original text with those edits.
+- **Temporary pause**: Pause routing for 15 minutes, an hour, or until you turn it back on — from the Routing dashboard or the Quick Settings tile.
+- **"Why?" explainer**: Use **Inspect links** on the Routing dashboard or **LibRedirect · Clean links** in Android share. Compare the incoming, cleaned and alternative links, then copy, share, open the selected destination, or open the original once. For a message with several links, select which ones to clean and share the original text with those edits.
 - **Original-link share/copy**: The browser menu can share or copy the pre-redirect URL, computing it from frontend URLs where safely reversible.
 - **Custom services**: Add, edit, duplicate and test local URL rules with an HTTPS instance or a template using `{instance}`, `{path}`, `{query:name}`, and `{fragment}`.
 - **Fallback policies**: Open the original, ask first, or block automatic fallback for each service. External app handoff and an in-app page load are reported separately.
@@ -199,7 +232,7 @@ All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 2
 - **Picture-in-picture**: Fullscreen video continues in a PiP window when you leave the app.
 - **Background audio (opt-in)**: A media foreground service keeps audio playing with play/pause/stop notification controls.
 - **Reader mode**: A locally packaged, dependency-free article extractor renders pages in a clean, theme-aware view.
-- **Start page**: New tabs offer a grid of bookmarks and frequently visited sites.
+- **Start page**: Native new tabs show editable pinned sites, recent tabs, bookmarks, frequent sites and local privacy counters.
 - **Search engines**: Choose DuckDuckGo, SearXNG, Brave Search, Google, Startpage, or add a custom engine via a `%s` URL template.
 - **Bookmarks and history**: Bookmarks of routed links retain the source URL when it is known, so they can reopen through the currently selected instance. History limits and HTML/JSON bookmark import and export are available.
 - **Built-in download manager**: OkHttp-backed transfer engine running in a foreground service with live progress, speed, and ETA notifications (`Pause all` / `Cancel`), HTTP `Range` pause/resume, failure categorization and retry, **Wi-Fi only** scheduling (resumes automatically on unmetered networks or via manual override), and `http(s):` / `data:` / `blob:` support.
@@ -211,13 +244,35 @@ All screenshots below were captured from LibRedirect Mobile **v1.3.11** (Build 2
 ### App
 
 - **Backup & restore**: Choose settings, custom rules and bookmarks for a JSON export, or share selected service rules. The import preview shows conflicting and invalid rules, and the result reports items that failed.
-- **Routing setup**: Open the setup from Home to review the browser role and Android app defaults, launch an example link, and see which delivery stages were observed.
+- **Routing setup**: Open the setup from the Routing dashboard to review the browser role and Android app defaults, launch an example link, and see which delivery stages were observed.
 - **Privacy statistics card**: Local counters for redirects, cleaned parameters, unwrapped wrappers, resolved short links, and blocked requests — resettable, never leaves the device.
 - **Diagnostics**: Device and WebView capabilities, host-only routing outcomes, and recent errors stay local. You can add reproduction steps and review a report before sharing it.
 - **Two-pane layout**: On tablets/foldables, the services screen shows list and detail side by side; service categories and filters help discovery.
 - **Update check**: A best-effort check of the project's GitHub Releases with in-app release notes (no push notifications; purely informational, fail-safe).
 - **Distribution**: `fastlane/metadata/android/` metadata (EN/TR) for F-Droid/IzzyOnDroid, Obtainium-friendly releases, and a CI reproducible-build check.
 - **In-app language selection**: English and Turkish, independent of the system language.
+
+## Open supported links from another browser
+
+Keep your usual default browser and let Android send selected links to LibRedirect. On Android 12 or later:
+
+1. Open **Settings → Routing setup** in LibRedirect. If LibRedirect is already your default browser, use **Choose default browser** to switch to your usual browser first.
+2. Enable **Supported links only** to remove LibRedirect from the list of general browsers. This helps browsers that exclude other browsers from **Open in app**. Restart your browser after changing this setting.
+3. Tap **Manage supported links**, enable **Open supported links** in Android and add the addresses you want. If a site already opens in another app, turn off link handling for that app first. Names vary by device.
+4. Return to **Routing setup** and expand a service. Tap an address to check where Android would send the link without loading the site.
+5. Under **Target browser**, select your usual browser or **System Default** to open redirected pages externally. New installations use the built-in browser. Site and service overrides take priority.
+
+| Service | Selectable addresses |
+| --- | --- |
+| YouTube | `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be` |
+| Reddit | `reddit.com`, `www.reddit.com`, `old.reddit.com` |
+| X / Twitter | `x.com`, `www.x.com`, `mobile.x.com`, `twitter.com`, `www.twitter.com`, `mobile.twitter.com` |
+
+Try tapping a selected link in another app, or use **Open in app** in a browser that offers it. In Firefox, check the **Open links in apps** preference. A browser can keep navigation inside its own tabs. Typing a URL in the address bar may bypass Android link handling. **Share** and the text selection action remain available in either mode.
+
+Android controls which addresses reach LibRedirect. Service settings control what happens afterwards. For example, select Invidious to convert short `youtu.be` links. Turning off a service does not remove its Android association. To stop receiving an address, remove it in **Manage supported links**. Live catalog updates and custom services cannot add addresses to the installed APK.
+
+On Android 8–11 use the system app chooser and app defaults where available. To use LibRedirect as your default browser again, turn off **Supported links only** and tap **Choose default browser**. The general browser entry stays enabled by default, including on upgrades.
 
 ## How routing works
 
@@ -275,6 +330,17 @@ To install the debug build on a connected device or emulator:
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
 
+### Browser regression tests
+
+Run `./gradlew :app:connectedDebugAndroidTest` on an isolated test emulator. The device suite exercises routing, session recovery, the toolbar, tab groups, private profiles, downloads and backup import. In a debug build, **Customize browser → Debug · Classic navigation and routing on launch** restores the four navigation destinations for migration checks. Disable it to return to the current browser layout.
+
+`BrowserRecoveryTest` uses an offline two-second video in `app/src/androidTest/assets/browser-offline.webm`. It exercises fullscreen playback and picture-in-picture on supported devices. A separate test terminates the test WebView renderer on Android 10 or later and checks that retry keeps the same tab. To recreate the synthetic clip from the Android project directory, run
+
+```bash
+ffmpeg -f lavfi -i color=c=purple:s=96x54:r=3:d=2 -f lavfi -i anullsrc=r=8000:cl=mono \
+  -t 2 -threads 1 -c:v libvpx -deadline realtime -c:a libopus -b:a 8k app/src/androidTest/assets/browser-offline.webm
+```
+
 ## Updating routing data
 
 The manifest is generated by the app itself from two live upstream sources: `config.json` from [libredirect/browser_extension](https://github.com/libredirect/browser_extension) (services, target hosts, frontends) and `data.json` from [libredirect/instances](https://github.com/libredirect/instances) (instance lists). The generator follows a strict "never guess" principle: a target, frontend, or service that cannot be converted with full confidence is dropped and reported, not approximated.
@@ -285,7 +351,7 @@ Generation runs automatically in the background on app start (throttled to once 
 
 Releases are built by the `Android Release` GitHub Actions workflow, which reads the version from `android/app/build.gradle.kts`, requires a green Android CI run for the exact main commit, builds a signed APK, smoke-tests the bundled manifest inside it, and publishes the APK and SHA-256 checksum under `v{versionName}`. CI includes emulator tests on Android 9 (API 28), Android 16 (API 36), Android 17 (API 37), and Android 17 QPR2 (API 37.2, 16 KB page size).
 
-The app checks GitHub's "latest release" endpoint and, if a newer version exists, shows a banner on the Home and Settings screens linking to the release page. Release notes are shown in-app ("What's new").
+The app checks GitHub's "latest release" endpoint and, if a newer version exists, shows a banner on the Routing and Settings screens linking to the release page. Release notes are shown in-app ("What's new").
 
 - [Download the signed APK from GitHub Releases](https://github.com/sametcn99/libredirect-mobile/releases/latest).
 - [Add LibRedirect Mobile to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.libredirect.mobile%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsametcn99%2Flibredirect-mobile%22%2C%22author%22%3A%22sametcn99%22%2C%22name%22%3A%22LibRedirect%20Mobile%22%7D) to install it and track updates from the same GitHub Releases source.

@@ -55,12 +55,7 @@ class MainActivity : AppCompatActivity(), BrowserRoleHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // On a cold start the browser already begins with one fresh tab, so
-        // the "new tab" shortcut only needs to add one when resuming. A mere
-        // recreation (rotation, theme change) re-delivers the creating intent,
-        // but it was handled on the first creation — running it again would
-        // resurrect closed tabs and switch tabs, so only a true cold start
-        // processes it here.
+        // A recreation must not replay the launch intent or opening preference.
         if (savedInstanceState == null) {
             handleIntent(intent, isColdStart = true)
         }
@@ -68,7 +63,8 @@ class MainActivity : AppCompatActivity(), BrowserRoleHost {
             observeBackgroundAudio()
         }
         setContent {
-            LibRedirectMobileTheme {
+            val dynamicColors by browserViewModel.dynamicColors.collectAsState(initial = false)
+            LibRedirectMobileTheme(dynamicColor = dynamicColors) {
                 val isAppLocked by mainViewModel.isAppLocked.collectAsState()
                 AppLockGate(
                     isLocked = isAppLocked,
@@ -153,11 +149,11 @@ class MainActivity : AppCompatActivity(), BrowserRoleHost {
     }
 
     override fun onPictureInPictureModeChanged(
-        isInPipMode: Boolean,
+        isInPictureInPictureMode: Boolean,
         newConfig: Configuration,
     ) {
-        super.onPictureInPictureModeChanged(isInPipMode, newConfig)
-        browserViewModel.onPictureInPictureModeChanged(isInPipMode)
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        browserViewModel.onPictureInPictureModeChanged(isInPictureInPictureMode)
     }
 
     override fun requestBrowserRole() {
@@ -186,6 +182,10 @@ class MainActivity : AppCompatActivity(), BrowserRoleHost {
         intent: Intent?,
         isColdStart: Boolean,
     ) {
+        browserViewModel.prepareLaunch(
+            launcher = isColdStart && intent?.action == Intent.ACTION_MAIN,
+            newTab = isColdStart && intent?.action == ShortcutActions.OPEN_NEW_TAB,
+        )
         when (intent?.action) {
             Intent.ACTION_SEND ->
                 if (intent.type == "text/plain") {

@@ -121,6 +121,7 @@ data class AppSettings(
     val historyLimit: Int = 200,
     /** Hide the browser toolbars while the page is scrolled down (4.5). */
     val autoHideToolbar: Boolean = false,
+    val browserLayout: BrowserLayout = BrowserLayout(),
     /** Keep audio playing in a foreground service when the app is backgrounded (4.6). Opt-in. */
     val backgroundAudioEnabled: Boolean = false,
     /** Show a rename/metadata confirmation sheet before starting a browser download. */

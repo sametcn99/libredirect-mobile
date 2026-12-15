@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tray_title">Tabs</string>
+    <string name="tray_normal">Normal (%1$d)</string>
+    <string name="tray_private">Private (%1$d)</string>
+    <string name="tray_search">Search tabs</string>
+    <string name="tray_options">Tab options</string>
+    <string name="tray_all_groups">All groups</string>
+    <string name="tray_groups">Groups</string>
+    <string name="tray_group_tab">Group %1$s</string>
+    <string name="tray_close_tab">Close %1$s</string>
+    <string name="tray_close_normal">Close all normal tabs</string>
+    <string name="tray_close_private">Close all private tabs</string>
+    <string name="tray_confirm_normal">Normal tabs to close: %1$d. This includes tabs hidden by filters.</string>
+    <string name="tray_confirm_private">Private tabs to close: %1$d. This includes tabs hidden by filters.</string>
+    <string name="tray_empty">No open tabs</string>
+    <string name="tray_no_matches">No matching tabs</string>
+    <string name="tray_deferred">Saved for later</string>
+</resources>

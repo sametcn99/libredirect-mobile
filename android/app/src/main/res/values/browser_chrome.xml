@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_search_hint">Search or enter address</string>
+    <string name="chrome_go">Go</string>
+    <string name="chrome_search_with">Search with %1$s</string>
+    <string name="chrome_site">Site and routing</string>
+    <string name="chrome_destination">Current address</string>
+    <string name="chrome_group_link">Save to tab group without opening</string>
+    <string name="chrome_customize">Customize browser</string>
+    <string name="chrome_routing">Routing</string>
+    <string name="chrome_private">Private</string>
+    <string name="chrome_inspect">Inspect</string>
+    <string name="chrome_tools">Page tools</string>
+    <string name="chrome_service_rule">%1$s routing settings</string>
+    <string name="chrome_instance">Change instance</string>
+    <string name="chrome_direct">No active redirect</string>
+    <string name="chrome_site_security">%1$s · Site and routing</string>
+    <string name="chrome_shrink_text">Decrease text size</string>
+    <string name="chrome_grow_text">Increase text size</string>
+    <string name="chrome_private_tabs">%1$d private tabs</string>
+    <string name="chrome_inspect_input">Inspect before opening</string>
+    <string name="chrome_clear_site_confirm">Delete browsing data for %1$s? This cannot be undone.</string>
+</resources>

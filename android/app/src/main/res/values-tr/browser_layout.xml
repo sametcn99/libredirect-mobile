@@ -1,0 +1,24 @@
+<resources>
+    <string name="layout_title">Tarayıcıyı özelleştir</string>
+    <string name="layout_subtitle">Araç çubuğu, hareketler ve yeni sekme</string>
+    <string name="layout_toolbar">Araç çubuğu düzeni</string>
+    <string name="layout_position">Adres çubuğu konumu</string>
+    <string name="layout_top">Üstte</string>
+    <string name="layout_bottom">Altta</string>
+    <string name="layout_simple">Sade · Tek satır</string>
+    <string name="layout_expanded">Geniş · İki satır</string>
+    <string name="layout_shortcut">Araç çubuğu kısayolu</string>
+    <string name="layout_gestures">Sekmeleri değiştirmek veya görmek için araç çubuğunu kaydır</string>
+    <string name="layout_start">Başlangıç sayfası</string>
+    <string name="layout_opening">İlk açılışta</string>
+    <string name="layout_resume">Son oturuma dön</string>
+    <string name="layout_routing">Yönlendirme</string>
+    <string name="layout_wallpaper">Duvar kâğıdı</string>
+    <string name="layout_sites">Sabitlenmiş siteler</string>
+    <string name="layout_recent">Son sekmeler</string>
+    <string name="layout_frequent">Sık ziyaret edilenler</string>
+    <string name="layout_stats">Gizlilik özeti</string>
+    <string name="layout_link">Adres veya bağlantı içeren metin</string>
+    <string name="layout_palette">Sistem renklerini kullan</string>
+    <string name="layout_classic">Geliştirici · Klasik gezinme ve açılışta yönlendirme paneli</string>
+</resources>

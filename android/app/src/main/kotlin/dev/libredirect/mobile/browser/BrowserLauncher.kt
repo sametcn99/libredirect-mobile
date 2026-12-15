@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import dev.libredirect.mobile.R
+import dev.libredirect.mobile.redirect.RedirectActivity
+import dev.libredirect.mobile.redirect.WebLinkSettings
 
 /**
  * Redirect metadata for links routed to this app's own in-app browser: the
@@ -25,7 +27,7 @@ data class InAppRedirectInfo(
  * Redirect-loop prevention (project plan §19) lives here: the launch intent
  * always either carries an explicit target package, or — when no preferred
  * or system-default browser is known — an app chooser that has this app's
- * own component excluded via [Intent.EXTRA_EXCLUDE_COMPONENTS], so this
+ * own components excluded via [Intent.EXTRA_EXCLUDE_COMPONENTS], so this
  * app can never end up back in its own hands regardless of what the user
  * or system picks.
  */
@@ -91,7 +93,10 @@ class BrowserLauncher(
                     component = ComponentName(context.packageName, MAIN_ACTIVITY_CLASS_NAME)
                     action = ACTION_OPEN_IN_APP_BROWSER
                     data = Uri.parse(url)
+                    // RedirectActivity can sit above the browser. Bring the existing session
+                    // back to the top and deliver this link through MainActivity.onNewIntent.
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     redirect?.let {
                         putExtra(EXTRA_ORIGINAL_URL, it.originalUrl)
                         putExtra(EXTRA_ROUTE_ID, it.routeId)
@@ -125,7 +130,10 @@ class BrowserLauncher(
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     putExtra(
                         Intent.EXTRA_EXCLUDE_COMPONENTS,
-                        arrayOf(ComponentName(context.packageName, REDIRECT_ACTIVITY_CLASS_NAME)),
+                        arrayOf(
+                            ComponentName(context, RedirectActivity::class.java),
+                            WebLinkSettings.browserEntry(context),
+                        ),
                     )
                 }
             }
@@ -188,7 +196,6 @@ class BrowserLauncher(
         const val EXTRA_ROUTE_ID = "dev.libredirect.mobile.EXTRA_ROUTE_ID"
         const val EXTRA_FRONTEND_ID = "dev.libredirect.mobile.EXTRA_FRONTEND_ID"
         const val EXTRA_INSTANCE = "dev.libredirect.mobile.EXTRA_INSTANCE"
-        private const val REDIRECT_ACTIVITY_CLASS_NAME = "dev.libredirect.mobile.redirect.RedirectActivity"
         private const val MAIN_ACTIVITY_CLASS_NAME = "dev.libredirect.mobile.MainActivity"
     }
 }

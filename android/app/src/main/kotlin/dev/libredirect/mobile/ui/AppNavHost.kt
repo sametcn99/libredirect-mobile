@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -46,9 +45,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.settings.RouteLinkPolicy
+import dev.libredirect.mobile.ui.browser.BrowserDestinations
 import dev.libredirect.mobile.ui.browser.BrowserPickerScreen
+import dev.libredirect.mobile.ui.browser.BrowserStartPage
 import dev.libredirect.mobile.ui.browser.BrowserViewModel
 import dev.libredirect.mobile.ui.browser.InAppBrowserScreen
+import dev.libredirect.mobile.ui.browser.StartPageActions
 import dev.libredirect.mobile.ui.custom.CustomServicesScreen
 import dev.libredirect.mobile.ui.exceptions.ExceptionsScreen
 import dev.libredirect.mobile.ui.home.HomeActions
@@ -57,6 +59,7 @@ import dev.libredirect.mobile.ui.home.LinkInspectionScreen
 import dev.libredirect.mobile.ui.home.RoutingSetupScreen
 import dev.libredirect.mobile.ui.service.ServiceDetailScreen
 import dev.libredirect.mobile.ui.services.ServicesScreen
+import dev.libredirect.mobile.ui.settings.BrowserLayoutScreen
 import dev.libredirect.mobile.ui.settings.DiagnosticsScreen
 import dev.libredirect.mobile.ui.settings.SettingsActions
 import dev.libredirect.mobile.ui.settings.SettingsScreen
@@ -76,6 +79,8 @@ private const val ROUTE_SERVICE = "service/{routeId}"
 private const val ROUTE_CUSTOM_SERVICES = "custom-services"
 private const val ROUTE_DIAGNOSTICS = "diagnostics"
 
+private const val ROUTE_LAYOUT = "browser-layout"
+
 private data class NavItem(
     val route: String,
     @field:StringRes val labelRes: Int,
@@ -90,6 +95,31 @@ private val NAV_ITEMS =
         NavItem(ROUTE_SETTINGS, R.string.nav_settings, Icons.Default.Settings),
     )
 
+// Debug-only fallback for migration checks. Keep a single browser entry and WebView pool.
+@Composable
+private fun ClassicNavigation(navController: NavHostController) {
+    val entry by navController.currentBackStackEntryAsState()
+    val current = entry?.destination?.route
+    if (NAV_ITEMS.none { it.route == current }) return
+    NavigationBar {
+        NAV_ITEMS.forEach { item ->
+            NavigationBarItem(
+                selected = current == item.route,
+                onClick = {
+                    if (current != item.route) {
+                        navController.navigate(item.route) {
+                            popUpTo(ROUTE_BROWSER) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                icon = { Icon(item.icon, contentDescription = null) },
+                label = { Text(stringResource(item.labelRes)) },
+            )
+        }
+    }
+}
+
 @Composable
 fun AppNavHost(
     browserViewModel: BrowserViewModel = viewModel(),
@@ -98,32 +128,26 @@ fun AppNavHost(
 ) {
     val state by mainViewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val classic by browserViewModel.classicNavigation.collectAsState(initial = false)
     val currentState by rememberUpdatedState(state)
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-    // The focus collector below outlives recompositions (it keys on the
-    // ViewModel), so it must read the route through rememberUpdatedState
-    // instead of capturing a stale composition value.
-    val currentRouteState by rememberUpdatedState(currentRoute)
-
-    LaunchedEffect(browserViewModel) {
-        // One-shot flag: the request replays to this collector even when it
-        // was emitted before composition (cold-start intent); consuming it
-        // keeps an Activity recreation — which restarts this collector and
-        // replays the StateFlow — from navigating again.
+    LaunchedEffect(browserViewModel, navController) {
         browserViewModel.browserFocusRequested.collect { requested ->
-            if (!requested) return@collect
-            browserViewModel.consumeBrowserFocusRequest()
-            if (currentRouteState != ROUTE_BROWSER) {
-                navController.navigate(ROUTE_BROWSER) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
+            if (requested) {
+                if (navController.currentDestination?.route != ROUTE_BROWSER) {
+                    navController.popBackStack(ROUTE_BROWSER, inclusive = false)
                 }
+                browserViewModel.consumeBrowserFocusRequest()
+            }
+        }
+    }
+
+    LaunchedEffect(browserViewModel, navController) {
+        browserViewModel.openRouting.collect { requested ->
+            if (requested) {
+                navController.navigate(ROUTE_HOME) { launchSingleTop = true }
+                browserViewModel.consumeRoutingStart()
             }
         }
     }
@@ -138,18 +162,26 @@ fun AppNavHost(
         mainViewModel.shortcutRoute.collect { route ->
             if (route != null) {
                 navController.navigate(route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
+                    popUpTo(ROUTE_BROWSER) { inclusive = false }
                     launchSingleTop = true
-                    restoreState = true
                 }
                 mainViewModel.consumeShortcutRoute()
             }
         }
     }
 
-    val showBottomBar = currentRoute in NAV_ITEMS.map { it.route }
+    val browserDestinations =
+        remember(navController, mainViewModel) {
+            BrowserDestinations(
+                onServices = { navController.navigate(ROUTE_SERVICES) },
+                onService = { navController.navigate("service/${android.net.Uri.encode(it)}") },
+                onSettings = { navController.navigate(ROUTE_SETTINGS) },
+                onRouting = { navController.navigate(ROUTE_HOME) },
+                onInspect = mainViewModel::inspectLinks,
+                inspect = mainViewModel::inspectLink,
+                onCustomize = { navController.navigate(ROUTE_LAYOUT) },
+            )
+        }
 
     // The service detail screen is shared by the narrow-screen route and the
     // two-pane Services layout (5.5).
@@ -168,8 +200,9 @@ fun AppNavHost(
                 redirectCount = currentState.redirectStats[service.routeId] ?: 0,
                 onPinShortcut = { mainViewModel.pinServiceShortcut(service.routeId) },
                 routeMode = service.routeMode,
-                linkPolicy = currentState.linkPolicies.routes[routeId]
-                    ?: RouteLinkPolicy(fallback = currentState.linkPolicies.defaultFallback),
+                linkPolicy =
+                    currentState.linkPolicies.routes[routeId]
+                        ?: RouteLinkPolicy(fallback = currentState.linkPolicies.defaultFallback),
                 onTargetChange = { target ->
                     mainViewModel.updateServiceLinkPolicy(routeId) { it.copy(targetPackage = target) }
                 },
@@ -188,32 +221,7 @@ fun AppNavHost(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (showBottomBar) {
-                NavigationBar {
-                    NAV_ITEMS.forEach { item ->
-                        val selected = currentRoute == item.route
-                        val label = stringResource(item.labelRes)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                if (currentRoute != item.route) {
-                                    navController.navigate(item.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            },
-                            icon = { Icon(item.icon, contentDescription = label) },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-            }
-        },
+        bottomBar = { if (classic) ClassicNavigation(navController) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(
@@ -224,10 +232,11 @@ fun AppNavHost(
         ) {
             NavHost(
                 navController = navController,
-                startDestination = ROUTE_HOME,
+                startDestination = ROUTE_BROWSER,
             ) {
                 composable(ROUTE_HOME) {
                     HomeScreen(
+                        onBack = navController::popBackStack,
                         state = currentState,
                         actions =
                             HomeActions(
@@ -244,26 +253,9 @@ fun AppNavHost(
                                     } else {
                                         browserViewModel.openNewTab()
                                     }
-                                    navController.navigate(ROUTE_BROWSER) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
                                 },
-                                onNavigateToServices = {
-                                    navController.navigate(ROUTE_SERVICES) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                onNavigateToSettings = {
-                                    navController.navigate(ROUTE_SETTINGS) {
-                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
+                                onNavigateToServices = browserDestinations.onServices,
+                                onNavigateToSettings = browserDestinations.onSettings,
                                 onCheckClipboard = mainViewModel::checkClipboardForLinkOffer,
                                 onDismissClipboardOffer = mainViewModel::dismissClipboardOffer,
                                 onPauseRouting = mainViewModel::pauseRouting,
@@ -276,24 +268,63 @@ fun AppNavHost(
                 }
 
                 composable(ROUTE_SETUP) {
-                    RoutingSetupScreen(onBack = { navController.popBackStack() })
+                    RoutingSetupScreen(
+                        browserLabel = currentState.selectedBrowserLabel,
+                        onBrowserClick = { navController.navigate(ROUTE_BROWSERS) },
+                        onBack = { navController.popBackStack() },
+                    )
                 }
 
                 composable(ROUTE_INSPECT_LINK) {
                     val input by mainViewModel.inspectionText.collectAsState()
                     LinkInspectionScreen(
-                        text = input,
+                        initialText = input,
                         inspect = mainViewModel::inspectLink,
                         onBack = { navController.popBackStack() },
                     )
                 }
 
                 composable(ROUTE_BROWSER) {
-                    InAppBrowserScreen(viewModel = browserViewModel)
+                    val browser by browserViewModel.uiState.collectAsState()
+                    if (browser.ready) {
+                        InAppBrowserScreen(
+                            viewModel = browserViewModel,
+                            destinations = browserDestinations,
+                            startPage = {
+                                BrowserStartPage(
+                                    state = browser,
+                                    main = currentState,
+                                    options = browser.layout,
+                                    actions =
+                                        StartPageActions(
+                                            onOpen = browserViewModel::navigateActiveTab,
+                                            onSelectTab = browserViewModel::selectTab,
+                                            onNewPrivateTab = browserViewModel::openIncognitoTab,
+                                            onShowTabs = { browserViewModel.setTabsSheetVisible(true) },
+                                            onRouting = browserDestinations.onRouting,
+                                            onCustomize = browserDestinations.onCustomize,
+                                            onPinsChange = { pins ->
+                                                browserViewModel.changeLayout { it.copy(pinned = pins) }
+                                            },
+                                        ),
+                                )
+                            },
+                        )
+                    }
+                }
+
+                composable(ROUTE_LAYOUT) {
+                    val browser by browserViewModel.uiState.collectAsState()
+                    BrowserLayoutScreen(
+                        layout = browser.layout,
+                        change = browserViewModel::changeLayout,
+                        onBack = navController::popBackStack,
+                    )
                 }
 
                 composable(ROUTE_SERVICES) {
                     ServicesScreen(
+                        onBack = navController::popBackStack,
                         state = currentState,
                         onServiceClick = { routeId -> navController.navigate("service/$routeId") },
                         onServiceEnabledChange = mainViewModel::setRouteEnabled,
@@ -303,9 +334,12 @@ fun AppNavHost(
 
                 composable(ROUTE_SETTINGS) {
                     SettingsScreen(
+                        onBack = navController::popBackStack,
+                        onLayout = browserDestinations.onCustomize,
                         state = currentState,
                         actions =
                             SettingsActions(
+                                onOpenSetup = { navController.navigate(ROUTE_SETUP) },
                                 onBrowserClick = { navController.navigate(ROUTE_BROWSERS) },
                                 onExceptionsClick = { navController.navigate(ROUTE_EXCEPTIONS) },
                                 onCustomServicesClick = { navController.navigate(ROUTE_CUSTOM_SERVICES) },
@@ -449,5 +483,12 @@ private fun ServiceUnavailableScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+internal fun BrowserBackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
     }
 }

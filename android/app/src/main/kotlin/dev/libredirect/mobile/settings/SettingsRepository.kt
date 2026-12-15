@@ -186,6 +186,13 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.HISTORY_LIMIT] = limit }
     }
 
+    suspend fun updateBrowserLayout(change: (BrowserLayout) -> BrowserLayout) {
+        context.settingsDataStore.edit { prefs ->
+            val current = decodeOrDefault(prefs[Keys.BROWSER_LAYOUT], BrowserLayout())
+            prefs[Keys.BROWSER_LAYOUT] = json.encodeToString(change(current).sanitized())
+        }
+    }
+
     suspend fun setAutoHideToolbar(enabled: Boolean) {
         context.settingsDataStore.edit { prefs -> prefs[Keys.AUTO_HIDE_TOOLBAR] = enabled }
     }
@@ -337,6 +344,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.AUTO_CLOSE_OLD_TABS] = settings.autoCloseOldTabs
             prefs[Keys.HISTORY_LIMIT] = settings.historyLimit
             prefs[Keys.AUTO_HIDE_TOOLBAR] = settings.autoHideToolbar
+            prefs[Keys.BROWSER_LAYOUT] = json.encodeToString(settings.browserLayout.sanitized())
             prefs[Keys.BACKGROUND_AUDIO_ENABLED] = settings.backgroundAudioEnabled
             prefs[Keys.ASK_BEFORE_DOWNLOAD] = settings.askBeforeDownload
             prefs[Keys.DOWNLOAD_WIFI_ONLY] = settings.downloadWifiOnly
@@ -441,6 +449,7 @@ class SettingsRepository(private val context: Context) {
             autoCloseOldTabs = prefs[Keys.AUTO_CLOSE_OLD_TABS] ?: TabAutoClose.NEVER.id,
             historyLimit = prefs[Keys.HISTORY_LIMIT] ?: 200,
             autoHideToolbar = prefs[Keys.AUTO_HIDE_TOOLBAR] ?: false,
+            browserLayout = decodeOrDefault(prefs[Keys.BROWSER_LAYOUT], BrowserLayout()).sanitized(),
             backgroundAudioEnabled = prefs[Keys.BACKGROUND_AUDIO_ENABLED] ?: false,
             askBeforeDownload = prefs[Keys.ASK_BEFORE_DOWNLOAD] ?: true,
             downloadWifiOnly = prefs[Keys.DOWNLOAD_WIFI_ONLY] ?: false,
@@ -499,6 +508,7 @@ class SettingsRepository(private val context: Context) {
         val CLOSE_INCOGNITO_ON_EXIT = booleanPreferencesKey("close_incognito_on_exit")
         val AUTO_CLOSE_OLD_TABS = stringPreferencesKey("auto_close_old_tabs")
         val HISTORY_LIMIT = intPreferencesKey("history_limit")
+        val BROWSER_LAYOUT = stringPreferencesKey("browser_layout_json")
         val AUTO_HIDE_TOOLBAR = booleanPreferencesKey("auto_hide_toolbar")
         val BACKGROUND_AUDIO_ENABLED = booleanPreferencesKey("background_audio_enabled")
         val ASK_BEFORE_DOWNLOAD = booleanPreferencesKey("ask_before_download")

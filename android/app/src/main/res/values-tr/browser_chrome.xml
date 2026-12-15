@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chrome_search_hint">Ara veya adres yaz</string>
+    <string name="chrome_go">Git</string>
+    <string name="chrome_search_with">%1$s ile ara</string>
+    <string name="chrome_site">Site ve yönlendirme</string>
+    <string name="chrome_destination">Açılan adres</string>
+    <string name="chrome_group_link">Açmadan sekme grubuna kaydet</string>
+    <string name="chrome_customize">Tarayıcıyı özelleştir</string>
+    <string name="chrome_routing">Yönlendirme</string>
+    <string name="chrome_private">Gizli</string>
+    <string name="chrome_inspect">İncele</string>
+    <string name="chrome_tools">Sayfa araçları</string>
+    <string name="chrome_service_rule">%1$s yönlendirme ayarları</string>
+    <string name="chrome_instance">Sunucuyu değiştir</string>
+    <string name="chrome_direct">Etkin yönlendirme yok</string>
+    <string name="chrome_site_security">%1$s · Site ve yönlendirme</string>
+    <string name="chrome_shrink_text">Yazı boyutunu küçült</string>
+    <string name="chrome_grow_text">Yazı boyutunu büyüt</string>
+    <string name="chrome_private_tabs">%1$d gizli sekme</string>
+    <string name="chrome_inspect_input">Açmadan önce incele</string>
+    <string name="chrome_clear_site_confirm">%1$s için tarama verileri silinsin mi? Bu işlem geri alınamaz.</string>
+</resources>

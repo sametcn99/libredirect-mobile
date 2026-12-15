@@ -2,11 +2,9 @@
 
 package dev.libredirect.mobile.ui.settings
 
-import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,8 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -90,6 +88,7 @@ import dev.libredirect.mobile.ui.browser.SearchEngineDialog
 private const val GITHUB_REPO_URL = "https://github.com/sametcn99/libredirect-mobile"
 
 data class SettingsActions(
+    val onOpenSetup: () -> Unit,
     val onBrowserClick: () -> Unit,
     val onExceptionsClick: () -> Unit,
     val onCustomServicesClick: () -> Unit,
@@ -132,6 +131,8 @@ data class SettingsActions(
 @Suppress("CyclomaticComplexMethod")
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
+    onLayout: () -> Unit,
     state: MainUiState,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
@@ -143,9 +144,10 @@ fun SettingsScreen(
     val currentLanguageTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
 
     Scaffold(
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
+                navigationIcon = { dev.libredirect.mobile.ui.BrowserBackButton(onBack) },
                 title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
             )
         },
@@ -173,10 +175,22 @@ fun SettingsScreen(
                 settingsQuery.isBlank() ||
                     labels.any { context.getString(it).contains(settingsQuery.trim(), ignoreCase = true) }
 
+            if (matches(R.string.layout_title, R.string.layout_toolbar, R.string.layout_opening)) {
+                item {
+                    SettingsCardItem(
+                        icon = Icons.Default.Language,
+                        title = stringResource(R.string.layout_title),
+                        subtitle = stringResource(R.string.layout_subtitle),
+                        onClick = onLayout,
+                    )
+                }
+            }
+
             if (matches(
                     R.string.settings_section_browser_routing,
                     R.string.settings_default_browser,
                     R.string.settings_set_default_browser,
+                    R.string.setup_title, R.string.setup_summary, R.string.setup_supported,
                     R.string.settings_language, R.string.settings_search_engine, R.string.settings_exceptions,
                     R.string.settings_custom_services, R.string.settings_app_lock, R.string.settings_clipboard_offer,
                     R.string.settings_section_routing_db, R.string.settings_auto_instance_refresh,
@@ -199,26 +213,12 @@ fun SettingsScreen(
                 }
 
                 item {
-                    // C1: system "default browser" role (API 29+). Only offered
-                    // where the role exists; the request itself is launched by
-                    // the host activity's result launcher (see BrowserRoleHost).
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        val roleManager = remember { context.getSystemService(RoleManager::class.java) }
-                        if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_BROWSER)) {
-                            val isRoleHeld = roleManager.isRoleHeld(RoleManager.ROLE_BROWSER)
-                            SettingsCardItem(
-                                icon = Icons.Default.Public,
-                                title = stringResource(R.string.settings_set_default_browser),
-                                subtitle =
-                                    if (isRoleHeld) {
-                                        stringResource(R.string.settings_default_browser_held)
-                                    } else {
-                                        stringResource(R.string.settings_default_browser_desc)
-                                    },
-                                onClick = { (context as? BrowserRoleHost)?.requestBrowserRole() },
-                            )
-                        }
-                    }
+                    SettingsCardItem(
+                        icon = Icons.Default.Public,
+                        title = stringResource(R.string.setup_title),
+                        subtitle = stringResource(R.string.setup_summary),
+                        onClick = actions.onOpenSetup,
+                    )
                 }
 
                 item {

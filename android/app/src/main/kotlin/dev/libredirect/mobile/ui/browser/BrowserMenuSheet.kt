@@ -18,6 +18,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
@@ -28,17 +30,24 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +72,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +81,11 @@ import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
 
 data class BrowserMenuActions(
+    val destinations: BrowserDestinations,
+    val onSite: () -> Unit,
+    val onGoHome: () -> Unit,
+    val onBack: () -> Unit,
+    val onForward: () -> Unit,
     val onNewTab: () -> Unit,
     val onNewIncognitoTab: () -> Unit,
     val onToggleBookmark: () -> Unit,
@@ -97,6 +112,7 @@ data class BrowserMenuActions(
 @Composable
 fun BrowserMenuSheet(
     tab: BrowserTab?,
+    simple: Boolean,
     isBookmarked: Boolean,
     searchEngine: SearchEngine,
     pageTheme: PageTheme,
@@ -110,12 +126,10 @@ fun BrowserMenuSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    // Every action except the in-place toggles closes the sheet first.
-    fun dismissThen(action: () -> Unit): () -> Unit =
-        {
-            actions.onDismiss()
-            action()
-        }
+    var tools by remember(tab?.id) { mutableStateOf(false) }
+    val mainScroll = rememberScrollState()
+    val toolsScroll = rememberScrollState()
+    val destinations = actions.destinations
 
     ModalBottomSheet(
         onDismissRequest = actions.onDismiss,
@@ -126,160 +140,237 @@ fun BrowserMenuSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(if (tools) toolsScroll else mainScroll)
                     .padding(bottom = 16.dp),
         ) {
-            MenuHeader(
-                tab = tab,
-                isBookmarked = isBookmarked,
-                blockedCount = blockedCount,
-                onToggleBookmark = actions.onToggleBookmark,
-            )
-
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                QuickAction(
-                    icon = Icons.Default.Add,
-                    labelRes = R.string.browser_menu_new_tab,
-                    onClick = dismissThen(actions.onNewTab),
-                    modifier = Modifier.weight(1f),
+            if (tools && tab != null && tab.hasPage) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                ) {
+                    IconButton(onClick = { tools = false }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+                    }
+                    Text(
+                        stringResource(R.string.chrome_tools),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                PageTools(tab, instanceAlternatives, actions)
+                PageAppearanceCard(
+                    pageTheme = pageTheme,
+                    autoDarken = autoDarken,
+                    textZoom = textZoom,
+                    onPageThemeChange = actions.onPageThemeChange,
+                    onAutoDarkenChange = actions.onAutoDarkenChange,
+                    onTextZoomChange = onTextZoomChange,
                 )
-                QuickAction(
-                    icon = Icons.Default.Share,
-                    labelRes = R.string.browser_quick_share,
-                    onClick = dismissThen(actions.onShare),
-                    modifier = Modifier.weight(1f),
+            } else {
+                if (tab != null && tab.hasPage) {
+                    MenuHeader(
+                        tab = tab,
+                        isBookmarked = isBookmarked,
+                        blockedCount = blockedCount,
+                        onToggleBookmark = actions.onToggleBookmark,
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                }
+                MenuShortcuts(tab, actions, simple)
+                if (tab != null && tab.hasPage) {
+                    MenuRow(
+                        icon = Icons.Default.Share,
+                        label = stringResource(R.string.browser_menu_share_page),
+                        onClick = actions.dismissThen(actions.onShare),
+                    )
+                    MenuRow(
+                        icon = Icons.Outlined.Shield,
+                        label = stringResource(R.string.chrome_site),
+                        onClick = actions.dismissThen(actions.onSite),
+                    )
+                    MenuRow(
+                        icon = Icons.Default.MoreHoriz,
+                        label = stringResource(R.string.chrome_tools),
+                        onClick = { tools = true },
+                    )
+                    HorizontalDivider(Modifier.padding(horizontal = 20.dp))
+                }
+                MenuRow(
+                    icon = Icons.Outlined.Bookmarks,
+                    label = stringResource(R.string.browser_bookmarks_title),
+                    onClick = actions.dismissThen(actions.onOpenBookmarks),
                 )
-                QuickAction(
-                    icon = Icons.Default.FindInPage,
-                    labelRes = R.string.browser_quick_find,
-                    onClick = dismissThen(actions.onFindInPage),
-                    modifier = Modifier.weight(1f),
+                MenuRow(
+                    icon = Icons.Outlined.History,
+                    label = stringResource(R.string.browser_history_title),
+                    onClick = actions.dismissThen(actions.onOpenHistory),
                 )
-                QuickAction(
-                    icon = Icons.Default.DesktopWindows,
-                    labelRes = R.string.browser_quick_desktop,
-                    selected = tab?.isDesktopMode == true,
-                    onClick = actions.onToggleDesktopMode,
-                    modifier = Modifier.weight(1f),
+                MenuRow(
+                    icon = Icons.Default.Download,
+                    label = stringResource(R.string.browser_menu_downloads),
+                    onClick = actions.dismissThen(actions.onOpenDownloads),
+                    trailing =
+                        if (activeDownloadCount > 0) {
+                            stringResource(R.string.downloads_badge_active_fmt, activeDownloadCount)
+                        } else {
+                            null
+                        },
                 )
-            }
-
-            PageAppearanceCard(
-                pageTheme = pageTheme,
-                autoDarken = autoDarken,
-                textZoom = textZoom,
-                onPageThemeChange = actions.onPageThemeChange,
-                onAutoDarkenChange = actions.onAutoDarkenChange,
-                onTextZoomChange = onTextZoomChange,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            MenuRow(
-                icon = Icons.Default.PrivacyTip,
-                label = stringResource(R.string.browser_menu_new_incognito_tab),
-                onClick = dismissThen(actions.onNewIncognitoTab),
-            )
-            MenuRow(
-                icon = Icons.Outlined.Bookmarks,
-                label = stringResource(R.string.browser_bookmarks_title),
-                onClick = dismissThen(actions.onOpenBookmarks),
-            )
-            MenuRow(
-                icon = Icons.Outlined.History,
-                label = stringResource(R.string.browser_history_title),
-                onClick = dismissThen(actions.onOpenHistory),
-            )
-            MenuRow(
-                icon = Icons.Default.Search,
-                label = stringResource(R.string.browser_menu_search_engine),
-                trailing = searchEngine.displayName,
-                onClick = dismissThen(actions.onOpenSearchEngine),
-            )
-            if (instanceAlternatives != null) {
+                HorizontalDivider(Modifier.padding(horizontal = 20.dp))
                 MenuRow(
                     icon = Icons.Default.SwapHoriz,
-                    label = stringResource(R.string.browser_menu_try_another_instance),
-                    trailing = instanceAlternatives.frontendName,
-                    onClick = dismissThen(actions.onTryAnotherInstance),
-                )
-            }
-            // Original-link actions (2.7): share/copy the pre-redirect URL.
-            if (tab?.originalUrl != null) {
-                MenuRow(
-                    icon = Icons.Default.Share,
-                    label = stringResource(R.string.browser_menu_share_original),
-                    onClick = dismissThen(actions.onShareOriginal),
+                    label = stringResource(R.string.chrome_routing),
+                    onClick = actions.dismissThen(destinations.onRouting),
                 )
                 MenuRow(
-                    icon = Icons.Default.ContentCopy,
-                    label = stringResource(R.string.browser_menu_copy_original),
-                    onClick = dismissThen(actions.onCopyOriginal),
+                    icon = Icons.Default.Settings,
+                    label = stringResource(R.string.nav_settings),
+                    onClick = actions.dismissThen(destinations.onSettings),
+                )
+                MenuRow(
+                    icon = Icons.Outlined.Palette,
+                    label = stringResource(R.string.chrome_customize),
+                    onClick = actions.dismissThen(destinations.onCustomize),
+                )
+                MenuRow(
+                    icon = Icons.Default.Search,
+                    label = stringResource(R.string.browser_menu_search_engine),
+                    trailing = searchEngine.displayName,
+                    onClick = actions.dismissThen(actions.onOpenSearchEngine),
+                )
+                MenuRow(
+                    icon = Icons.Default.Add,
+                    label = stringResource(R.string.browser_menu_new_tab),
+                    onClick = actions.dismissThen(actions.onNewTab),
+                )
+                MenuRow(
+                    icon = Icons.Default.DeleteSweep,
+                    label = stringResource(R.string.browser_menu_clear_cookies_cache),
+                    onClick = actions.dismissThen(actions.onClearBrowsingData),
+                )
+                MenuRow(
+                    icon = Icons.Default.Close,
+                    label = stringResource(R.string.browser_menu_close_tab),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = actions.dismissThen(actions.onCloseTab),
                 )
             }
-            MenuRow(
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                label =
-                    stringResource(
-                        if (tab?.isReaderMode == true) {
-                            R.string.browser_reader_exit
-                        } else {
-                            R.string.browser_menu_reader_mode
-                        },
-                    ),
-                onClick = dismissThen(actions.onToggleReaderMode),
-            )
-            MenuRow(
-                icon = Icons.Default.Print,
-                label = stringResource(R.string.browser_menu_print),
-                onClick = dismissThen(actions.onPrint),
-            )
-            MenuRow(
-                icon = Icons.Default.Download,
-                label = stringResource(R.string.browser_menu_downloads),
-                onClick = dismissThen(actions.onOpenDownloads),
-                trailing =
-                    if (activeDownloadCount > 0) {
-                        stringResource(R.string.downloads_badge_active_fmt, activeDownloadCount)
-                    } else {
-                        null
-                    },
-            )
-            MenuRow(
-                icon = Icons.AutoMirrored.Filled.OpenInNew,
-                label = stringResource(R.string.browser_menu_open_external),
-                onClick = dismissThen(actions.onOpenExternal),
-            )
-            MenuRow(
-                icon = Icons.Default.DeleteSweep,
-                label = stringResource(R.string.browser_menu_clear_cookies_cache),
-                onClick = dismissThen(actions.onClearBrowsingData),
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-            )
-
-            MenuRow(
-                icon = Icons.Default.Close,
-                label = stringResource(R.string.browser_menu_close_tab),
-                tint = MaterialTheme.colorScheme.error,
-                onClick = dismissThen(actions.onCloseTab),
-            )
         }
     }
 }
 
+private fun BrowserMenuActions.dismissThen(action: () -> Unit): () -> Unit =
+    {
+        onDismiss()
+        action()
+    }
+
+@Composable
+private fun MenuShortcuts(
+    tab: BrowserTab?,
+    actions: BrowserMenuActions,
+    simple: Boolean,
+) {
+    if (simple && tab != null) {
+        Row(Modifier.padding(horizontal = 12.dp)) {
+            IconButton(onClick = actions.dismissThen(actions.onBack), enabled = tab.hasBackAction) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+            }
+            IconButton(onClick = actions.dismissThen(actions.onForward), enabled = tab.canGoForward) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.action_forward))
+            }
+        }
+    }
+    val items =
+        listOf(
+            Triple(Icons.Outlined.Home, R.string.action_home, actions.onGoHome),
+            Triple(Icons.Default.PrivacyTip, R.string.chrome_private, actions.onNewIncognitoTab),
+            Triple(Icons.Default.Link, R.string.chrome_inspect) {
+                actions.destinations.onInspect(tab?.inspectionAddress.orEmpty())
+            },
+            Triple(Icons.Default.Tune, R.string.nav_services, actions.destinations.onServices),
+        )
+    val perLine = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 2 else items.size
+    Column(
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items.chunked(perLine).forEach { chunk ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                chunk.forEach { (icon, label, callback) ->
+                    QuickAction(icon, label, actions.dismissThen(callback), Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+private const val LARGE_FONT_SCALE = 1.2f
+
+@Composable
+private fun PageTools(
+    tab: BrowserTab,
+    alternatives: InstanceAlternatives?,
+    actions: BrowserMenuActions,
+) {
+    MenuRow(
+        icon = Icons.Default.FindInPage,
+        label = stringResource(R.string.browser_menu_find_in_page),
+        onClick = actions.dismissThen(actions.onFindInPage),
+    )
+    MenuRow(
+        icon = Icons.Default.DesktopWindows,
+        label = stringResource(R.string.browser_menu_desktop_site),
+        onClick = actions.onToggleDesktopMode,
+        checked = tab.isDesktopMode,
+    )
+    if (alternatives != null && tab.mappedRedirect != null) {
+        MenuRow(
+            icon = Icons.Default.SwapHoriz,
+            label = stringResource(R.string.browser_menu_try_another_instance),
+            trailing = alternatives.frontendName,
+            onClick = actions.dismissThen(actions.onTryAnotherInstance),
+        )
+    }
+    if (tab.routeSourceUrl != null || (tab.originalUrl != null && tab.lastRedirect == null)) {
+        MenuRow(
+            icon = Icons.Default.Share,
+            label = stringResource(R.string.browser_menu_share_original),
+            onClick = actions.dismissThen(actions.onShareOriginal),
+        )
+        MenuRow(
+            icon = Icons.Default.ContentCopy,
+            label = stringResource(R.string.browser_menu_copy_original),
+            onClick = actions.dismissThen(actions.onCopyOriginal),
+        )
+    }
+    MenuRow(
+        icon = Icons.AutoMirrored.Filled.MenuBook,
+        label =
+            stringResource(if (tab.isReaderMode) R.string.browser_reader_exit else R.string.browser_menu_reader_mode),
+        onClick = actions.dismissThen(actions.onToggleReaderMode),
+    )
+    MenuRow(
+        icon = Icons.Default.Print,
+        label = stringResource(R.string.browser_menu_print),
+        onClick = actions.dismissThen(actions.onPrint),
+    )
+    MenuRow(
+        icon = Icons.AutoMirrored.Filled.OpenInNew,
+        label = stringResource(R.string.browser_menu_open_external),
+        onClick = actions.dismissThen(actions.onOpenExternal),
+    )
+}
+
 @Composable
 private fun MenuHeader(
-    tab: BrowserTab?,
+    tab: BrowserTab,
     isBookmarked: Boolean,
     blockedCount: Int,
     onToggleBookmark: () -> Unit,
@@ -295,14 +386,14 @@ private fun MenuHeader(
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = tab?.title?.ifBlank { null } ?: stringResource(R.string.tab_switcher_new_tab),
+                text = tab.title.ifBlank { null } ?: stringResource(R.string.tab_switcher_new_tab),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val secure = tab?.isSecure == true
+                val secure = tab.isSecure
                 Icon(
                     imageVector = if (secure) Icons.Default.Lock else Icons.Outlined.LockOpen,
                     contentDescription =
@@ -312,7 +403,7 @@ private fun MenuHeader(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = tab?.displayHost.orEmpty(),
+                    text = tab.addressHost,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -320,8 +411,8 @@ private fun MenuHeader(
                 )
             }
             // The tab is serving a redirected frontend: surface the original link it is really about.
-            val originalHost = tab?.originalUrl?.let { BrowserTab.hostOf(it) }
-            if (originalHost != null && originalHost != tab?.displayHost) {
+            val originalHost = tab.routeSourceUrl?.let { BrowserTab.hostOf(it) }
+            if (originalHost != null && originalHost != tab.displayHost) {
                 Text(
                     text = stringResource(R.string.browser_original_host_fmt, originalHost),
                     style = MaterialTheme.typography.bodySmall,
@@ -339,20 +430,26 @@ private fun MenuHeader(
                 )
             }
         }
-        IconButton(onClick = onToggleBookmark) {
-            Icon(
-                imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                contentDescription =
-                    stringResource(
-                        if (isBookmarked) R.string.browser_action_remove_bookmark else R.string.browser_action_bookmark,
-                    ),
-                tint =
-                    if (isBookmarked) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
+        if (!tab.isIncognito) {
+            IconButton(onClick = onToggleBookmark) {
+                Icon(
+                    imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    contentDescription =
+                        stringResource(
+                            if (isBookmarked) {
+                                R.string.browser_action_remove_bookmark
+                            } else {
+                                R.string.browser_action_bookmark
+                            },
+                        ),
+                    tint =
+                        if (isBookmarked) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
         }
     }
 }
@@ -363,17 +460,12 @@ private fun QuickAction(
     @StringRes labelRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    selected: Boolean = false,
 ) {
-    val container =
-        if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
-    val content =
-        if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        color = container,
-        contentColor = content,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     ) {
         Column(
@@ -386,7 +478,7 @@ private fun QuickAction(
                 text = stringResource(labelRes),
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -567,11 +659,12 @@ private fun TextZoomDialog(
 private val TEXT_ZOOM_OPTIONS = listOf(100, 125, 150, 175, 200)
 
 @Composable
-private fun MenuRow(
+internal fun MenuRow(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     trailing: String? = null,
+    checked: Boolean? = null,
     tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Row(
@@ -599,12 +692,13 @@ private fun MenuRow(
             style = MaterialTheme.typography.bodyLarge,
             color = tint,
             modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
+        if (checked != null) Switch(checked = checked, onCheckedChange = null)
         if (trailing != null) {
             Text(
                 text = trailing,
+                modifier = Modifier.weight(1f, fill = false),
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,

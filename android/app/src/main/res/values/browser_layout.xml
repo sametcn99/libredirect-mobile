@@ -1,0 +1,24 @@
+<resources>
+    <string name="layout_title">Customize browser</string>
+    <string name="layout_subtitle">Toolbar, gestures and new tab page</string>
+    <string name="layout_toolbar">Toolbar layout</string>
+    <string name="layout_position">Address bar position</string>
+    <string name="layout_top">Top</string>
+    <string name="layout_bottom">Bottom</string>
+    <string name="layout_simple">Simple · One row</string>
+    <string name="layout_expanded">Expanded · Two rows</string>
+    <string name="layout_shortcut">Toolbar shortcut</string>
+    <string name="layout_gestures">Swipe the toolbar to switch or view tabs</string>
+    <string name="layout_start">Start page</string>
+    <string name="layout_opening">On cold start</string>
+    <string name="layout_resume">Resume last session</string>
+    <string name="layout_routing">Routing</string>
+    <string name="layout_wallpaper">Wallpaper</string>
+    <string name="layout_sites">Pinned sites</string>
+    <string name="layout_recent">Recent tabs</string>
+    <string name="layout_frequent">Frequently visited</string>
+    <string name="layout_stats">Privacy summary</string>
+    <string name="layout_link">Address or text with links</string>
+    <string name="layout_palette">Use system colors</string>
+    <string name="layout_classic">Debug · Classic navigation and routing on launch</string>
+</resources>

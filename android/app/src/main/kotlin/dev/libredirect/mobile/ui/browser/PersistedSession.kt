@@ -18,6 +18,7 @@ data class PersistedTab(
     /** When the tab was created; drives the auto-close-old-tabs setting (4.5). */
     val createdAtEpochMillis: Long = 0L,
     val group: String? = null,
+    val deferred: Boolean = false,
 )
 
 @Serializable

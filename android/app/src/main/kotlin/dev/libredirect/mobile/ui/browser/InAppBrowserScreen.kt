@@ -5,7 +5,6 @@ package dev.libredirect.mobile.ui.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.view.MotionEvent
 import android.webkit.WebView
 import android.widget.Toast
@@ -13,7 +12,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,7 +19,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -32,45 +29,39 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.outlined.Cancel
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -94,34 +85,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.libredirect.mobile.MainActivity
 import dev.libredirect.mobile.R
+import dev.libredirect.mobile.browser.BrowserLauncher
 import dev.libredirect.mobile.downloads.DownloadEvent
 import dev.libredirect.mobile.downloads.OpenFileResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val REDIRECT_NOTICE_DURATION_MS = 5_000L
-private const val PROGRESS_MAX = 100f
-private const val DISABLED_ALPHA = 0.38f
 private const val PULL_REFRESH_THRESHOLD_DP = 96f
 private const val PULL_INDICATOR_VISIBILITY = 0.02f
 
@@ -129,16 +113,24 @@ private const val PULL_INDICATOR_VISIBILITY = 0.02f
 @Composable
 fun InAppBrowserScreen(
     viewModel: BrowserViewModel,
+    destinations: BrowserDestinations,
+    startPage: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
     val activeTab = state.activeTab
+    var privateInspection by remember(activeTab?.id) { mutableStateOf<String?>(null) }
+    val pageDestinations =
+        if (activeTab?.isIncognito == true) {
+            destinations.copy(onInspect = { privateInspection = it })
+        } else {
+            destinations
+        }
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
     val darkPages = state.pageTheme.isDark(isSystemInDarkTheme())
-    var isAddressFocused by remember { mutableStateOf(false) }
+    var isAddressFocused by remember(activeTab?.id) { mutableStateOf(false) }
     // 4.3: ephemeral per-site settings sheet.
-    var showSiteSettings by remember { mutableStateOf(false) }
+    var showSiteSettings by remember(activeTab?.id, activeTab?.url) { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     var askedNotifPermission by remember { mutableStateOf(false) }
 
@@ -243,12 +235,12 @@ fun InAppBrowserScreen(
             state.isBookmarksHistorySheetVisible ||
             state.isSearchEngineDialogVisible ||
             state.isFindInPageVisible ||
-            (activeTab?.canGoBack == true)
+            (activeTab?.hasBackAction == true)
 
     BackHandler(enabled = canHandleBack) {
         when {
             state.isFullscreenVideo -> viewModel.exitFullscreenVideo()
-            isAddressFocused -> focusManager.clearFocus()
+            isAddressFocused -> isAddressFocused = false
             state.pendingDownloadRequest != null -> viewModel.dismissPendingDownload()
             state.isDownloadsSheetVisible -> viewModel.setDownloadsSheetVisible(false)
             state.isMenuSheetVisible -> viewModel.setMenuSheetVisible(false)
@@ -256,7 +248,7 @@ fun InAppBrowserScreen(
             state.isBookmarksHistorySheetVisible -> viewModel.setBookmarksHistorySheetVisible(false)
             state.isSearchEngineDialogVisible -> viewModel.setSearchEngineDialogVisible(false)
             state.isFindInPageVisible -> viewModel.setFindInPageVisible(false)
-            activeTab?.canGoBack == true -> viewModel.goBackActiveTab()
+            activeTab?.hasBackAction == true -> viewModel.goBackActiveTab()
         }
     }
 
@@ -266,25 +258,30 @@ fun InAppBrowserScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            val toolbarsHidden = state.autoHideToolbar && (activeTab?.toolbarHidden == true) && !isAddressFocused
+        val showToolbar =
+            !state.autoHideToolbar || activeTab?.toolbarHidden != true ||
+                activeTab.pageError || activeTab.isStartPage
+        val toolbar: @Composable () -> Unit = {
+            BrowserToolbar(
+                state = state,
+                viewModel = viewModel,
+                onEdit = { isAddressFocused = true },
+                onSite = { showSiteSettings = true },
+                onInspect = pageDestinations.onInspect,
+                onShare = {
+                    activeTab?.let { context.shareUrl(it.url, context.getString(R.string.browser_share_link_title)) }
+                },
+            )
+        }
+        if (activeTab?.isIncognito == true) SecureBrowserWindow()
+        val covered = state.isTabsSheetVisible || isAddressFocused
+        val page = if (covered) Modifier.clearAndSetSemantics {} else Modifier
+        Column(modifier = page.fillMaxSize().safeDrawingPadding()) {
             AnimatedVisibility(
-                visible = !toolbarsHidden,
+                visible = showToolbar && state.layout.top,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
-            ) {
-                BrowserTopBar(
-                    tab = activeTab,
-                    onNavigate = { query ->
-                        viewModel.navigateActiveTab(query)
-                        focusManager.clearFocus()
-                    },
-                    onReload = viewModel::reloadActiveTab,
-                    onStop = viewModel::stopActiveTab,
-                    onFocusChange = { isAddressFocused = it },
-                    onSiteSettings = { showSiteSettings = true },
-                )
-            }
+            ) { toolbar() }
 
             AnimatedVisibility(
                 visible = state.isFindInPageVisible,
@@ -308,19 +305,24 @@ fun InAppBrowserScreen(
                         .weight(1f)
                         .fillMaxWidth(),
             ) {
-                BrowserWebView(
-                    activeTabId = activeTab?.takeUnless { it.rendererLost }?.id,
-                    isPageLoading = activeTab?.isLoading == true,
-                    darkPages = darkPages,
-                    viewModel = viewModel,
-                    onTouchDown = { if (isAddressFocused) focusManager.clearFocus() },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (activeTab?.isStartPage == true && !activeTab.pageError) {
+                    startPage()
+                } else if (activeTab != null && !activeTab.isStartPage && !activeTab.isDeferred) {
+                    BrowserWebView(
+                        activeTabId = activeTab.takeUnless { it.rendererLost }?.id,
+                        isPageLoading = activeTab.isLoading,
+                        darkPages = darkPages,
+                        viewModel = viewModel,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
 
                 if (activeTab?.pageError == true) {
+                    val pending = viewModel.pendingAddress(activeTab.id)
                     PageErrorOverlay(
-                        url = activeTab.url,
-                        canTryAnotherInstance = activeTab.originalUrl != null,
+                        url = pending ?: activeTab.url,
+                        pendingChoice = pending != null || activeTab.isStartPage,
+                        canTryAnotherInstance = !activeTab.isStartPage && viewModel.canChangeInstance(),
                         onRetry = viewModel::reloadActiveTab,
                         onTryAnotherInstance = viewModel::openInstancePickerIfAvailable,
                         onOpenExternal = { context.openExternalUrl(activeTab.url) },
@@ -332,11 +334,17 @@ fun InAppBrowserScreen(
                     )
                 }
 
-                RedirectNoticeOverlay(
-                    notice = state.activeRedirectNotice,
-                    onDismiss = viewModel::dismissRedirectNotice,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
+                key(activeTab?.id, activeTab?.url) {
+                    RedirectNoticeOverlay(
+                        notice = state.activeRedirectNotice?.takeIf { it == activeTab?.mappedRedirect },
+                        onInspect = { showSiteSettings = true },
+                        onDismiss = viewModel::dismissRedirectNotice,
+                        modifier =
+                            Modifier.align(
+                                if (state.layout.top) Alignment.TopCenter else Alignment.BottomCenter,
+                            ),
+                    )
+                }
 
                 SnackbarHost(
                     hostState = snackbarHostState,
@@ -348,32 +356,40 @@ fun InAppBrowserScreen(
             }
 
             AnimatedVisibility(
-                visible = !toolbarsHidden,
+                visible = showToolbar && !state.layout.top,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
-            ) {
-                BrowserBottomBar(
-                    canGoBack = activeTab?.canGoBack == true,
-                    canGoForward = activeTab?.canGoForward == true,
-                    tabCount = state.tabs.size,
-                    activeDownloadCount = state.activeDownloadCount,
-                    onBack = { viewModel.goBackActiveTab() },
-                    onForward = { viewModel.goForwardActiveTab() },
-                    onHome = { viewModel.navigateActiveTab(state.searchEngine.homeUrl) },
-                    onTabs = { viewModel.setTabsSheetVisible(true) },
-                    onMenu = {
-                        focusManager.clearFocus()
-                        viewModel.setMenuSheetVisible(true)
-                    },
+            ) { toolbar() }
+        }
+
+        if (isAddressFocused) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                BrowserAddressEditor(
+                    state = state,
+                    viewModel = viewModel,
+                    onInspect = pageDestinations.onInspect,
+                    onClose = { isAddressFocused = false },
                 )
             }
         }
 
         FullscreenVideoOverlay(state = state)
 
+        privateInspection?.let { input ->
+            PrivateInspectionDialog(
+                input = input,
+                inspect = destinations.inspect,
+                onOpen = viewModel::navigateActiveTab,
+                onCopy = viewModel::copyLinkToClipboard,
+                onDismiss = { privateInspection = null },
+            )
+        }
+
         BrowserSheets(
             state = state,
             viewModel = viewModel,
+            destinations = pageDestinations,
+            onSite = { showSiteSettings = true },
             showSiteSettings = showSiteSettings,
             onDismissSiteSettings = { showSiteSettings = false },
             onOpenDownloads = {
@@ -394,6 +410,7 @@ fun InAppBrowserScreen(
 @Composable
 private fun PageErrorOverlay(
     url: String,
+    pendingChoice: Boolean,
     canTryAnotherInstance: Boolean,
     onRetry: () -> Unit,
     onTryAnotherInstance: () -> Unit,
@@ -409,7 +426,7 @@ private fun PageErrorOverlay(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(32.dp),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -421,7 +438,10 @@ private fun PageErrorOverlay(
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = stringResource(R.string.browser_page_error_title),
+                text =
+                    stringResource(
+                        if (canOpenOriginal) R.string.inspect_one_time_target else R.string.browser_page_error_title,
+                    ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -434,10 +454,12 @@ private fun PageErrorOverlay(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.browser_page_error_retry))
+            if (!pendingChoice) {
+                Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.browser_page_error_retry))
+                }
             }
             if (canTryAnotherInstance) {
                 Spacer(Modifier.height(8.dp))
@@ -452,14 +474,16 @@ private fun PageErrorOverlay(
                 TextButton(onClick = onOpenOriginal) { Text(stringResource(R.string.inspect_unmodified)) }
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onOpenExternal) {
-                Icon(
-                    Icons.AutoMirrored.Filled.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.browser_menu_open_external))
+            if (!pendingChoice) {
+                TextButton(onClick = onOpenExternal) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.browser_menu_open_external))
+                }
             }
         }
     }
@@ -501,7 +525,6 @@ private fun BrowserWebView(
     isPageLoading: Boolean,
     darkPages: Boolean,
     viewModel: BrowserViewModel,
-    onTouchDown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pullProgress by remember(activeTabId) { mutableFloatStateOf(0f) }
@@ -509,7 +532,6 @@ private fun BrowserWebView(
     val thresholdPx = with(density) { PULL_REFRESH_THRESHOLD_DP.dp.toPx() }
     val accumulator = remember(activeTabId, thresholdPx) { PullToRefreshAccumulator(thresholdPx) }
     val isLoading by rememberUpdatedState(isPageLoading)
-    val touchDownCallback by rememberUpdatedState(onTouchDown)
 
     Box(modifier = modifier) {
         if (activeTabId != null) {
@@ -525,7 +547,6 @@ private fun BrowserWebView(
                                 bindPullToRefresh(
                                     accumulator = accumulator,
                                     isLoading = { isLoading },
-                                    onTouchDown = { touchDownCallback() },
                                     onProgress = { progress ->
                                         pullProgress =
                                             if (progress > PULL_INDICATOR_VISIBILITY) progress else 0f
@@ -555,7 +576,6 @@ private fun BrowserWebView(
 private fun WebView.bindPullToRefresh(
     accumulator: PullToRefreshAccumulator,
     isLoading: () -> Boolean,
-    onTouchDown: () -> Unit,
     onProgress: (Float) -> Unit,
     onRefresh: () -> Unit,
 ) {
@@ -564,7 +584,6 @@ private fun WebView.bindPullToRefresh(
     setOnTouchListener { view, event ->
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                onTouchDown()
                 lastY = event.rawY
                 canPull = view.scrollY <= 0 && !view.canScrollVertically(-1)
                 accumulator.reset()
@@ -597,6 +616,8 @@ private fun WebView.bindPullToRefresh(
 @Composable
 private fun BrowserSheets(
     state: BrowserUiState,
+    destinations: BrowserDestinations,
+    onSite: () -> Unit,
     viewModel: BrowserViewModel,
     showSiteSettings: Boolean,
     onDismissSiteSettings: () -> Unit,
@@ -607,33 +628,47 @@ private fun BrowserSheets(
     val context = LocalContext.current
     TransientBrowserDialogs(
         state = state,
+        destinations = destinations,
         viewModel = viewModel,
         showSiteSettings = showSiteSettings,
         onDismissSiteSettings = onDismissSiteSettings,
     )
     state.linkContextUrl?.let { url ->
-        LinkContextMenuDialog(
-            url = url,
-            isImage = state.linkContextIsImage,
-            onDownload = { viewModel.downloadFromLinkContext(url) },
-            onOpenInNewTab = { viewModel.openLinkInNewTab(url) },
-            onCopy = { viewModel.copyLinkToClipboard(url) },
-            onShare = {
-                viewModel.dismissLinkContextMenu()
-                context.shareUrl(url, context.getString(R.string.browser_share_link_title))
-            },
-            onOpenExternal = {
-                viewModel.dismissLinkContextMenu()
-                context.openExternalUrl(url)
-            },
-            onDismiss = viewModel::dismissLinkContextMenu,
-        )
+        var selectingGroup by remember(url, state.linkContextTabId) { mutableStateOf(false) }
+        if (selectingGroup) {
+            val source = state.tabs.find { it.id == state.linkContextTabId }
+            TabGroupDialog(
+                initialGroup = null,
+                groups = state.tabs.filter { it.isIncognito == source?.isIncognito }.mapNotNull { it.group }.distinct(),
+                onSave = { group -> group?.let { viewModel.saveLinkToGroup(url, it) } },
+                onDismiss = { selectingGroup = false },
+            )
+        } else {
+            LinkContextMenuDialog(
+                url = url,
+                isImage = state.linkContextIsImage,
+                onDownload = { viewModel.downloadFromLinkContext(url) },
+                onGroup = { selectingGroup = true },
+                onOpenInNewTab = { viewModel.openLinkInNewTab(url) },
+                onCopy = { viewModel.copyLinkToClipboard(url) },
+                onShare = {
+                    viewModel.dismissLinkContextMenu()
+                    context.shareUrl(url, context.getString(R.string.browser_share_link_title))
+                },
+                onOpenExternal = {
+                    viewModel.dismissLinkContextMenu()
+                    context.openExternalUrl(url)
+                },
+                onDismiss = viewModel::dismissLinkContextMenu,
+            )
+        }
     }
 
     if (state.isMenuSheetVisible) {
         BrowserMenuSheet(
             tab = state.activeTab,
             isBookmarked = state.isCurrentPageBookmarked,
+            simple = !state.layout.expanded,
             searchEngine = state.searchEngine,
             pageTheme = state.pageTheme,
             autoDarken = state.autoDarken,
@@ -644,6 +679,11 @@ private fun BrowserSheets(
             onTextZoomChange = viewModel::setBrowserTextZoom,
             actions =
                 BrowserMenuActions(
+                    destinations = destinations,
+                    onSite = onSite,
+                    onGoHome = viewModel::goHome,
+                    onBack = { viewModel.goBackActiveTab() },
+                    onForward = { viewModel.goForwardActiveTab() },
                     onNewTab = { viewModel.openNewTab() },
                     onNewIncognitoTab = { viewModel.openIncognitoTab() },
                     onToggleBookmark = viewModel::toggleBookmarkActivePage,
@@ -719,8 +759,7 @@ private fun BrowserSheets(
                     onTabClose = viewModel::closeTab,
                     onNewTab = { viewModel.openNewTab() },
                     onNewIncognitoTab = { viewModel.openIncognitoTab() },
-                    onCloseAll = viewModel::closeAllTabs,
-                    onCloseOthers = { viewModel.closeOtherTabs(state.activeTabId) },
+                    onCloseTabs = viewModel::closeTabs,
                     onAssignGroup = viewModel::assignTabGroup,
                     onDismiss = { viewModel.setTabsSheetVisible(false) },
                 ),
@@ -761,6 +800,7 @@ private fun BrowserSheets(
 @Composable
 private fun LinkContextMenuDialog(
     url: String,
+    onGroup: () -> Unit,
     isImage: Boolean,
     onDownload: () -> Unit,
     onOpenInNewTab: () -> Unit,
@@ -780,7 +820,7 @@ private fun LinkContextMenuDialog(
             )
         },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     text = url,
                     style = MaterialTheme.typography.bodySmall,
@@ -807,6 +847,13 @@ private fun LinkContextMenuDialog(
                         label = stringResource(R.string.browser_link_context_open_new_tab),
                         onClick = onOpenInNewTab,
                     )
+                    if (url.startsWith("http://", true) || url.startsWith("https://", true)) {
+                        LinkActionRow(
+                            icon = Icons.Default.Folder,
+                            label = stringResource(R.string.chrome_group_link),
+                            onClick = onGroup,
+                        )
+                    }
                     LinkActionRow(
                         icon = Icons.Default.ContentCopy,
                         label = stringResource(R.string.browser_link_context_copy),
@@ -845,6 +892,7 @@ private fun LinkActionRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onClick)
                 .padding(vertical = 10.dp, horizontal = 4.dp),
@@ -862,259 +910,6 @@ private fun LinkActionRow(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
         )
-    }
-}
-
-@Composable
-private fun BrowserTopBar(
-    tab: BrowserTab?,
-    onNavigate: (String) -> Unit,
-    onReload: () -> Unit,
-    onStop: () -> Unit,
-    onFocusChange: (Boolean) -> Unit,
-    onSiteSettings: () -> Unit = {},
-) {
-    val isLoading = tab?.isLoading == true
-    val progress by animateFloatAsState(
-        targetValue = (tab?.progress ?: 0) / PROGRESS_MAX,
-        label = "pageLoadProgress",
-    )
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                AddressBar(
-                    tab = tab,
-                    onNavigate = onNavigate,
-                    onReload = onReload,
-                    onStop = onStop,
-                    onFocusChange = onFocusChange,
-                    onSiteSettings = onSiteSettings,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            // Fixed-height slot so the page doesn't jump when loading starts or ends.
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(2.dp),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                if (isLoading) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        gapSize = 0.dp,
-                        drawStopIndicator = {},
-                    )
-                } else {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddressBar(
-    tab: BrowserTab?,
-    onNavigate: (String) -> Unit,
-    onReload: () -> Unit,
-    onStop: () -> Unit,
-    onFocusChange: (Boolean) -> Unit,
-    onSiteSettings: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val url = tab?.url.orEmpty()
-    var isFocused by remember { mutableStateOf(false) }
-    var fieldValue by remember(tab?.id) { mutableStateOf(TextFieldValue(url)) }
-
-    LaunchedEffect(url, isFocused) {
-        if (!isFocused) fieldValue = TextFieldValue(url)
-    }
-    // Select the whole URL once focused so typing replaces it; done after the
-    // focus frame so the tap that focused the field doesn't reset the selection.
-    LaunchedEffect(isFocused) {
-        if (isFocused) fieldValue = fieldValue.copy(selection = TextRange(0, fieldValue.text.length))
-    }
-
-    val shape = CircleShape
-    // Full URL at rest (issue follow-up: the bar used to collapse to the
-    // bare domain); editing keeps its own field value.
-    val shownValue = if (isFocused) fieldValue else TextFieldValue(url)
-    val textStyle =
-        MaterialTheme.typography.bodyLarge.copy(
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = if (isFocused) FontWeight.Normal else FontWeight.Medium,
-        )
-
-    BasicTextField(
-        value = shownValue,
-        onValueChange = { fieldValue = it },
-        singleLine = true,
-        textStyle = textStyle,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        keyboardOptions =
-            KeyboardOptions(
-                keyboardType = KeyboardType.Uri,
-                imeAction = ImeAction.Go,
-                autoCorrectEnabled = false,
-            ),
-        keyboardActions = KeyboardActions(onGo = { onNavigate(fieldValue.text) }),
-        modifier =
-            modifier.onFocusChanged {
-                if (it.isFocused != isFocused) {
-                    isFocused = it.isFocused
-                    onFocusChange(it.isFocused)
-                }
-            },
-        decorationBox = { innerTextField ->
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(46.dp)
-                        .clip(shape)
-                        .background(
-                            if (isFocused) {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                        ).then(
-                            if (isFocused) {
-                                Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
-                            } else {
-                                Modifier
-                            },
-                        ).padding(start = 16.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // 4.3: the security icon opens the per-site settings sheet.
-                SiteSecurityIcon(
-                    tab = tab,
-                    isEditing = isFocused,
-                    onClick = { if (!isFocused) onSiteSettings() },
-                )
-                Spacer(Modifier.width(12.dp))
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (shownValue.text.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.browser_search_placeholder),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    innerTextField()
-                }
-                AddressBarTrailingAction(
-                    isEditing = isFocused,
-                    hasText = fieldValue.text.isNotEmpty(),
-                    isLoading = tab?.isLoading == true,
-                    onClear = { fieldValue = TextFieldValue("") },
-                    onReload = onReload,
-                    onStop = onStop,
-                )
-            }
-        },
-    )
-}
-
-@Composable
-private fun SiteSecurityIcon(
-    tab: BrowserTab?,
-    isEditing: Boolean,
-    onClick: () -> Unit = {},
-) {
-    val (icon, tint, description) =
-        when {
-            isEditing || tab == null ->
-                Triple(Icons.Default.Search, MaterialTheme.colorScheme.onSurfaceVariant, null)
-
-            tab.isSecure ->
-                Triple(
-                    Icons.Default.Lock,
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                    stringResource(R.string.browser_secure_connection),
-                )
-
-            else ->
-                Triple(
-                    Icons.Outlined.LockOpen,
-                    MaterialTheme.colorScheme.error,
-                    stringResource(R.string.browser_not_secure),
-                )
-        }
-    Icon(
-        imageVector = icon,
-        contentDescription = description,
-        tint = tint,
-        modifier = Modifier.size(18.dp).clickable(enabled = !isEditing, onClick = onClick),
-    )
-}
-
-@Composable
-private fun AddressBarTrailingAction(
-    isEditing: Boolean,
-    hasText: Boolean,
-    isLoading: Boolean,
-    onClear: () -> Unit,
-    onReload: () -> Unit,
-    onStop: () -> Unit,
-) {
-    when {
-        isEditing && hasText ->
-            IconButton(onClick = onClear) {
-                Icon(
-                    Icons.Outlined.Cancel,
-                    contentDescription = stringResource(R.string.action_clear),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
-        isEditing -> Spacer(Modifier.width(12.dp))
-
-        isLoading ->
-            IconButton(onClick = onStop) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = stringResource(R.string.action_stop),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
-        else ->
-            IconButton(onClick = onReload) {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.action_reload),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
     }
 }
 
@@ -1241,6 +1036,7 @@ private fun FindBar(
 @Composable
 private fun RedirectNoticeOverlay(
     notice: RedirectNotice?,
+    onInspect: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1262,7 +1058,7 @@ private fun RedirectNoticeOverlay(
         modifier = modifier,
     ) {
         lastNotice?.let { shown ->
-            RedirectNoticeCard(notice = shown, onDismiss = onDismiss)
+            RedirectNoticeCard(notice = shown, onDismiss = onDismiss, onInspect = onInspect)
         }
     }
 }
@@ -1270,163 +1066,39 @@ private fun RedirectNoticeOverlay(
 @Composable
 private fun RedirectNoticeCard(
     notice: RedirectNotice,
+    onInspect: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shadowElevation = 6.dp,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+        color = MaterialTheme.colorScheme.routingSurface,
+        contentColor = MaterialTheme.colorScheme.routingAccent,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
                 modifier =
                     Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.inversePrimary),
-                contentAlignment = Alignment.Center,
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clickable(onClick = onInspect)
+                        .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    Icons.Default.SwapHoriz,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.inverseSurface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+                Icon(Icons.Default.SwapHoriz, contentDescription = null)
                 Text(
                     text =
-                        stringResource(
-                            R.string.browser_redirect_from_to_fmt,
-                            notice.serviceName,
-                            notice.frontendName,
-                        ),
+                        stringResource(R.string.browser_redirect_from_to_fmt, notice.serviceName, notice.frontendName),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stringResource(R.string.browser_redirect_banner_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
             IconButton(onClick = onDismiss) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = stringResource(R.string.action_close),
-                    modifier = Modifier.size(18.dp),
-                )
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close))
             }
         }
-    }
-}
-
-@Composable
-private fun BrowserBottomBar(
-    canGoBack: Boolean,
-    canGoForward: Boolean,
-    tabCount: Int,
-    activeDownloadCount: Int,
-    onBack: () -> Unit,
-    onForward: () -> Unit,
-    onHome: () -> Unit,
-    onTabs: () -> Unit,
-    onMenu: () -> Unit,
-) {
-    // Same container as the app's NavigationBar below it, so the two read as one surface.
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            )
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ToolbarButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
-                    enabled = canGoBack,
-                    onClick = onBack,
-                )
-                ToolbarButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.action_forward),
-                    enabled = canGoForward,
-                    onClick = onForward,
-                )
-                ToolbarButton(
-                    icon = Icons.Outlined.Home,
-                    contentDescription = stringResource(R.string.action_home),
-                    onClick = onHome,
-                )
-                val tabsDescription = stringResource(R.string.browser_tabs_fmt, tabCount)
-                IconButton(
-                    onClick = onTabs,
-                    modifier = Modifier.semantics { contentDescription = tabsDescription },
-                ) {
-                    TabCountBadge(count = tabCount)
-                }
-                IconButton(onClick = onMenu) {
-                    BadgedBox(
-                        badge = {
-                            if (activeDownloadCount > 0) {
-                                Badge { Text(activeDownloadCount.toString()) }
-                            }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = stringResource(R.string.action_menu),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolbarButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint =
-                if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
-                },
-        )
     }
 }
 
@@ -1445,10 +1117,9 @@ private fun Context.shareUrl(
 }
 
 private fun Context.openExternalUrl(url: String) {
-    try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        startActivity(intent)
-    } catch (_: Exception) {
+    // Exclude both Android entry points when LibRedirect is the default browser or URL handler.
+    if (!BrowserLauncher(this).launch(this, url, BrowserLauncher.SYSTEM_DEFAULT_PACKAGE)) {
+        Toast.makeText(this, R.string.redirect_no_browser, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -1456,16 +1127,20 @@ private fun Context.openExternalUrl(url: String) {
 @Composable
 private fun TransientBrowserDialogs(
     state: BrowserUiState,
+    destinations: BrowserDestinations,
     viewModel: BrowserViewModel,
     showSiteSettings: Boolean,
     onDismissSiteSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     if (showSiteSettings) {
-        val host = state.activeTab?.let { BrowserTab.hostOf(it.url) }.orEmpty()
-        if (host.isNotBlank()) {
+        val tab = state.activeTab
+        if (tab != null && tab.hasPage && tab.displayHost.isNotBlank()) {
+            val host = tab.displayHost
             SiteSettingsSheet(
-                host = host,
+                tab = tab,
+                destinations = destinations,
+                viewModel = viewModel,
                 siteSetting = viewModel.currentSiteSetting(host),
                 defaults = viewModel.siteDefaults(),
                 onToggle = { transform -> viewModel.updateSiteSetting(host, transform) },

@@ -11,7 +11,8 @@ class BrowserTabTest {
     @Test
     fun `default tab has expected defaults`() {
         val tab = BrowserTab()
-        assertEquals("https://duckduckgo.com", tab.url)
+        assertTrue(tab.isStartPage)
+        assertEquals("", tab.url)
         // Blank title; UI layers substitute a localized "new tab" label.
         assertEquals("", tab.title)
         assertFalse(tab.isLoading)
@@ -22,8 +23,8 @@ class BrowserTabTest {
         assertNotNull(tab.id)
         assertFalse(tab.isDesktopMode)
         assertNull(tab.favicon)
-        assertEquals("duckduckgo.com", tab.displayHost)
-        assertTrue(tab.isSecure)
+        assertEquals("", tab.displayHost)
+        assertFalse(tab.isSecure)
     }
 
     @Test

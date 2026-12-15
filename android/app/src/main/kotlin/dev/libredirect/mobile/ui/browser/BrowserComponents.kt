@@ -16,14 +16,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 private const val MAX_TAB_COUNT_LABEL = 99
 private const val TWO_DIGIT_TAB_COUNT = 10
+private const val TWO_DIGIT_SCALE = 0.45f
+private const val SINGLE_DIGIT_SCALE = 0.55f
 private const val ICON_LETTER_SCALE = 0.45f
 private const val FAVICON_CORNER_DIVISOR = 4
 
@@ -70,7 +72,8 @@ fun SiteIcon(
                 text = letter,
                 color = contentColor,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = (size.value * ICON_LETTER_SCALE).sp,
+                fontSize = with(LocalDensity.current) { (size * ICON_LETTER_SCALE).toSp() },
+                lineHeight = with(LocalDensity.current) { size.toSp() },
             )
         }
     }
@@ -84,11 +87,13 @@ fun TabCountBadge(
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val shape = RoundedCornerShape(6.dp)
+    val badgeSize = with(LocalDensity.current) { (22.dp * fontScale).coerceAtMost(32.dp) }
+    val numberScale = if (count >= TWO_DIGIT_TAB_COUNT) TWO_DIGIT_SCALE else SINGLE_DIGIT_SCALE
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .size(22.dp)
+                .size(badgeSize)
                 .border(1.75.dp, color, shape)
                 .clearAndSetSemantics {},
     ) {
@@ -96,7 +101,9 @@ fun TabCountBadge(
             text = if (count > MAX_TAB_COUNT_LABEL) ":D" else count.toString(),
             color = color,
             fontWeight = FontWeight.Bold,
-            fontSize = if (count >= TWO_DIGIT_TAB_COUNT) 10.sp else 12.sp,
+            fontSize = with(LocalDensity.current) { (badgeSize * numberScale).toSp() },
+            lineHeight = with(LocalDensity.current) { badgeSize.toSp() },
+            maxLines = 1,
         )
     }
 }
