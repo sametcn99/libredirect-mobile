@@ -35,8 +35,8 @@ android {
         applicationId = "dev.libredirect.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = 27
-        versionName = "1.4.0"
+        versionCode = 28
+        versionName = "1.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

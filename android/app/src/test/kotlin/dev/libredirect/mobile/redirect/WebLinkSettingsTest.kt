@@ -30,6 +30,12 @@ class WebLinkSettingsTest {
     }
 
     @Test
+    fun instagramOffersBothDirectDomains() {
+        val instagram = SupportedService.entries.singleOrNull { it.name == "INSTAGRAM" }
+        assertEquals(setOf("instagram.com", "www.instagram.com"), instagram?.hosts?.toSet())
+    }
+
+    @Test
     fun declaredWebHostsMatchSetupAndBundledRoutes() {
         val manifest =
             DocumentBuilderFactory.newInstance().newDocumentBuilder()
@@ -57,7 +63,13 @@ class WebLinkSettingsTest {
     @Test
     fun supportedExamplesKeepContentAndRemoveTracking() {
         val router = UrlRouter(catalog)
-        val frontends = mapOf("youtube" to "invidious", "reddit" to "redlib", "twitter" to "nitter")
+        val frontends =
+            mapOf(
+                "youtube" to "invidious",
+                "reddit" to "redlib",
+                "twitter" to "nitter",
+                "instagram" to "kittygram",
+            )
         val context =
             RoutingContext(
                 selectedFrontends = frontends,
@@ -71,6 +83,9 @@ class WebLinkSettingsTest {
                 "https://youtu.be/f-o_o?t=30&si=share" to "https://invidious.example/watch?v=f-o_o&t=30",
                 "https://www.reddit.com/r/android/?utm_source=test" to "https://redlib.example/r/android/",
                 "https://x.com/android/status/42?s=20" to "https://nitter.example/android/status/42",
+                "https://instagram.com/p/Da_2rc7CNeT/?igsh=abc" to "https://kittygram.example/p/Da_2rc7CNeT/",
+                "https://www.instagram.com/reel/DTqr4mTElos/?utm_source=test" to
+                    "https://kittygram.example/reel/DTqr4mTElos/",
             )
         examples.forEach { (source, expected) ->
             assertEquals(source, expected, router.explain(source, context).resultUrl)

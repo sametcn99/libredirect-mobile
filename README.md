@@ -267,6 +267,11 @@ Keep your usual default browser and let Android send selected links to LibRedire
 | YouTube | `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be` |
 | Reddit | `reddit.com`, `www.reddit.com`, `old.reddit.com` |
 | X / Twitter | `x.com`, `www.x.com`, `mobile.x.com`, `twitter.com`, `www.twitter.com`, `mobile.twitter.com` |
+| Instagram | `instagram.com`, `www.instagram.com` |
+
+For Instagram posts and Reels, select both Instagram addresses in **Manage supported links**. If the Instagram app already opens these links, turn off **Open supported links** for Instagram first.
+
+If links start opening in your browser again after an update, check **Manage supported links** and reselect any addresses Android cleared.
 
 Try tapping a selected link in another app, or use **Open in app** in a browser that offers it. In Firefox, check the **Open links in apps** preference. A browser can keep navigation inside its own tabs. Typing a URL in the address bar may bypass Android link handling. **Share** and the text selection action remain available in either mode.
 

@@ -114,6 +114,16 @@
                 <data android:host="mobile.twitter.com" />
             </intent-filter>
 
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="instagram.com" />
+                <data android:host="www.instagram.com" />
+            </intent-filter>
+
             <!-- Share target fallback (project plan §26): works even when this app
                  isn't registered/chosen as a link handler for a given app. -->
             <intent-filter android:label="@string/app_name">

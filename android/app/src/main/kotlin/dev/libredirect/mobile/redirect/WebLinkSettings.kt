@@ -23,6 +23,7 @@ internal enum class SupportedService(
         "X / Twitter",
         listOf("x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"),
     ),
+    INSTAGRAM("Instagram", listOf("instagram.com", "www.instagram.com")),
 }
 
 internal enum class HostStatus { SELECTED, VERIFIED, UNSELECTED, UNKNOWN }

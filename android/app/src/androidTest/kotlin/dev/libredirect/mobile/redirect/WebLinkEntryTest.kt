@@ -44,6 +44,9 @@ class WebLinkEntryTest {
             assertTrue(WebLinkSettings.read(context).supportedOnly)
             assertTrue(handlers(webLink("https://example.org/")).isEmpty())
             assertTrue(handlers(webLink("https://youtube.com.example.org/")).isEmpty())
+            assertTrue(handlers(webLink("https://instagram.com.example.org/")).isEmpty())
+            assertTrue(handlers(webLink("https://m.instagram.com/")).isEmpty())
+            assertTrue(handlers(webLink("https://l.instagram.com/")).isEmpty())
             SupportedService.entries.flatMap { it.hosts }.forEach { host ->
                 assertEquals(host, setOf(router), handlers(webLink("http://$host/")))
                 assertEquals(host, setOf(router), handlers(webLink("https://$host/")))
