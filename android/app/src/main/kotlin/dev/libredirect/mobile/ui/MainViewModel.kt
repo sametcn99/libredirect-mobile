@@ -27,6 +27,7 @@ import dev.libredirect.mobile.core.manifest.Route
 import dev.libredirect.mobile.core.manifest.Strategy
 import dev.libredirect.mobile.core.routing.ExceptionRule
 import dev.libredirect.mobile.core.routing.InstanceSelection
+import dev.libredirect.mobile.core.routing.resolveFrontend
 import dev.libredirect.mobile.core.url.UrlCandidate
 import dev.libredirect.mobile.diagnostics.DiagnosticsLog
 import dev.libredirect.mobile.diagnostics.RouteMeasurements
@@ -924,7 +925,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                     ?: InstanceSelection.Automatic,
                         )
                     },
-                selectedFrontendId = settings.selectedFrontends[route.id] ?: route.frontends.first().id,
+                selectedFrontendId = route.resolveFrontend(settings.selectedFrontends, settings.instanceSelections).id,
                 askModeRoutes = settings.askModeRoutes,
             )
         } ?: emptyList()

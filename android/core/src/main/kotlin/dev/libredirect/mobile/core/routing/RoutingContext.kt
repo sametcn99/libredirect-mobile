@@ -9,7 +9,7 @@ data class RoutingContext(
     val exceptions: List<ExceptionRule> = emptyList(),
     // Route ids disabled by the user. Disabled routes pass the original URL through.
     val disabledRoutes: Set<String> = emptySet(),
-    // routeId -> frontendId. Missing entry defaults to the route's first frontend.
+    // routeId -> frontendId. Missing entry defaults to the route's first usable frontend.
     val selectedFrontends: Map<String, String> = emptyMap(),
     // "$routeId/$frontendId" -> selection. Missing entry defaults to Automatic.
     val instanceSelections: Map<String, InstanceSelection> = emptyMap(),

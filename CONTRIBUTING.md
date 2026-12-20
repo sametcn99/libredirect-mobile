@@ -34,10 +34,9 @@ one-off PRs.
   validator, URL router, template renderer, exception matcher, URL
   utilities, and the upstream converter (`upstream/`). It has no Android
   dependencies, so its tests run on the JVM (`:core:test`).
-
-`android/core` and `android/app` are separate Gradle modules. Changes to one
-do not require touching the other, but the manifest contract — expressed in
-code by the manifest model and `ManifestValidator` — binds them together.
+- `android/linkgen/` — a build-time JVM tool that uses the core validator and
+  route matcher to generate Android link filters and the setup directory.
+  The tool itself is not packaged in the app.
 
 ## Development setup
 
@@ -49,7 +48,7 @@ Requirements are JDK 17 and Android SDK Platform 37.2, as configured in
 ```bash
 cd android
 ./gradlew ktlintCheck detekt      # static analysis
-./gradlew :core:test              # routing engine unit tests (JVM)
+./gradlew :core:test :linkgen:test  # routing engine and link generator tests (JVM)
 ./gradlew testDebugUnitTest       # app module unit tests
 ./gradlew assembleDebug           # build the debug APK
 ./gradlew :app:connectedDebugAndroidTest  # run with a booted emulator or device
@@ -68,8 +67,23 @@ service that cannot be converted with full confidence is dropped and
 reported, not approximated. Generation runs on app start (throttled), via
 the manual refresh, and via the opt-in daily worker; every result must pass
 validation and a self-test before it is activated atomically. The manifest
-committed at `android/app/src/main/assets/routes.json` is only the
-first-start/offline fallback and is never hand-edited.
+committed at `android/app/src/main/assets/routes.json` supplies the
+first-start/offline fallback and the build-time link catalog. Never hand-edit it.
+
+### Android link filters
+
+Run `./gradlew :app:generateDebugWebLinks` from `android/`. Gradle registers
+the generated manifest and Kotlin sources with each Android variant. Both
+outputs come from one sorted set of service IDs, names and exact hosts.
+A new eligible exact host needs no edit to the UI or Android manifest.
+
+Review the generated domain changes when updating the bundle. A route must have
+a web frontend with instances. Shorteners, known asset and infrastructure hosts,
+and frontend destinations are excluded. For regex routes, only propose reviewed
+literal hosts in `linkgen` and let `RouteMatcher` check their ownership. Never
+turn a regex into a wildcard Android claim. Include a representative URL for
+any new service with path-specific rules in `WebLinkSettingsTest`. The installed
+filters change only with the APK, even if a live catalog refresh changes routing.
 
 ## Architectural invariants
 
@@ -143,10 +157,11 @@ Maintainers release as follows (there is no manual tagging):
    and signs the APK, smoke-tests the bundled manifest inside the release
    APK, and publishes a GitHub Release tagged `v{versionName}` together
    with a SHA-256 checksum file.
-3. New services and frontends reach users through runtime manifest
-   generation and need no release by themselves; a release is only required
-   when the converter, the routing primitives, or the app itself change
-   (see "Manifest generation" above).
+3. Runtime catalog updates can deliver new services and frontends without
+   a release. Android registers link associations when the APK is installed.
+   To add or remove selectable addresses, update the bundled catalog and ship
+   a new APK. Changes to the converter, routing primitives or app also require
+   a release.
 
 ## Reporting security issues
 

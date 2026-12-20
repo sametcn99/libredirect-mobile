@@ -35,8 +35,8 @@ android {
         applicationId = "dev.libredirect.mobile"
         minSdk = 26
         targetSdk = 37
-        versionCode = 28
-        versionName = "1.4.1"
+        versionCode = 29
+        versionName = "1.4.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -132,4 +132,44 @@ dependencies {
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+}
+
+// Both Android's installed filters and Routing setup must describe the same bundled snapshot.
+abstract class GenerateWebLinks : JavaExec() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val catalog: RegularFileProperty
+
+    @get:OutputFile
+    abstract val manifest: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val kotlinDir: DirectoryProperty
+
+    @TaskAction
+    override fun exec() {
+        args(catalog.get().asFile, manifest.get().asFile, kotlinDir.get().asFile)
+        super.exec()
+    }
+}
+
+val linkGenerator =
+    configurations.create("linkGenerator") {
+        isCanBeConsumed = false
+        attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+    }
+
+dependencies {
+    linkGenerator(project(":linkgen"))
+}
+
+androidComponents.onVariants { variant ->
+    val generate =
+        tasks.register<GenerateWebLinks>("generate${variant.name.replaceFirstChar { it.uppercase() }}WebLinks") {
+            catalog.set(layout.projectDirectory.file("src/main/assets/routes.json"))
+            classpath(linkGenerator)
+            mainClass.set("dev.libredirect.linkgen.WebLinksKt")
+        }
+    variant.sources.manifests.addGeneratedManifestFile(generate, GenerateWebLinks::manifest)
+    variant.sources.kotlin?.addGeneratedSourceDirectory(generate, GenerateWebLinks::kotlinDir)
 }

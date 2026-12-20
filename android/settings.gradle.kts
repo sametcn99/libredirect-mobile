@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 rootProject.name = "libredirect-mobile"
 include(":app")
 include(":core")
+include(":linkgen")

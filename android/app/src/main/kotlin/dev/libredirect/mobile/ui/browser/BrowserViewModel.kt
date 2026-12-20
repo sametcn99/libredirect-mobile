@@ -52,6 +52,7 @@ import dev.libredirect.mobile.core.routing.ReverseRouter
 import dev.libredirect.mobile.core.routing.RouteMatcher
 import dev.libredirect.mobile.core.routing.RoutingResult
 import dev.libredirect.mobile.core.routing.UrlRouter
+import dev.libredirect.mobile.core.routing.resolveFrontend
 import dev.libredirect.mobile.core.url.QueryParams
 import dev.libredirect.mobile.core.url.ShortLinkPolicy
 import dev.libredirect.mobile.core.url.TrackingParams
@@ -1607,8 +1608,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         val original = tab?.routeSourceUrl ?: return null
         val route = RouteMatcher(manifest).match(BrowserTab.hostOf(original)) ?: return null
         if (route.id in cachedSettings.disabledRoutes) return null
-        val frontendId = cachedSettings.selectedFrontends[route.id] ?: route.frontends.first().id
-        val frontend = route.frontends.find { it.id == frontendId } ?: route.frontends.first()
+        val frontend = route.resolveFrontend(cachedSettings.selectedFrontends, cachedSettings.instanceSelections)
         if (!Strategy.requiresInstances(frontend.strategy)) return null
 
         val currentInstance =

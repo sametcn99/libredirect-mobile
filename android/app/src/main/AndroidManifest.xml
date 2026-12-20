@@ -76,53 +76,7 @@
             android:noHistory="true"
             android:theme="@style/Theme.LibRedirectMobile.Redirect">
 
-            <!-- User-selected web links. These third-party sites do not verify our package. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:host="youtube.com" />
-                <data android:host="www.youtube.com" />
-                <data android:host="m.youtube.com" />
-                <data android:host="youtu.be" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:host="reddit.com" />
-                <data android:host="www.reddit.com" />
-                <data android:host="old.reddit.com" />
-            </intent-filter>
-
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:host="x.com" />
-                <data android:host="www.x.com" />
-                <data android:host="mobile.x.com" />
-                <data android:host="twitter.com" />
-                <data android:host="www.twitter.com" />
-                <data android:host="mobile.twitter.com" />
-            </intent-filter>
-
-            <intent-filter android:autoVerify="false">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:host="instagram.com" />
-                <data android:host="www.instagram.com" />
-            </intent-filter>
+            <!-- :linkgen adds the exact web hosts from the bundled catalog at build time. -->
 
             <!-- Share target fallback (project plan §26): works even when this app
                  isn't registered/chosen as a link handler for a given app. -->

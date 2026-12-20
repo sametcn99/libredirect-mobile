@@ -34,6 +34,7 @@ enum class ServiceCategory(
                 "twitch" to VIDEO,
                 "twitch-vod" to VIDEO,
                 "vk" to VIDEO,
+                "coub" to VIDEO,
                 "reddit" to SOCIAL,
                 "twitter" to SOCIAL,
                 "x" to SOCIAL,
@@ -44,10 +45,16 @@ enum class ServiceCategory(
                 "bluesky" to SOCIAL,
                 "mastodon" to SOCIAL,
                 "imgur" to SOCIAL,
+                "tumblr" to SOCIAL,
+                "pinterest" to SOCIAL,
+                "deviant-art" to SOCIAL,
+                "tenor" to SOCIAL,
                 "imdb" to OTHER,
                 "wikipedia" to NEWS,
                 "medium" to NEWS,
                 "quora" to NEWS,
+                "reuters" to NEWS,
+                "snopes" to NEWS,
                 "google-search" to SEARCH,
                 "search" to SEARCH,
                 "duckduckgo" to SEARCH,
@@ -64,6 +71,8 @@ enum class ServiceCategory(
                 "soundcloud" to MUSIC,
                 "bandcamp" to MUSIC,
                 "music" to MUSIC,
+                "youtube-music" to MUSIC,
+                "genius" to MUSIC,
             )
 
         fun of(routeId: String): ServiceCategory = BY_ROUTE_ID[routeId] ?: OTHER

@@ -60,8 +60,7 @@ class UrlRouter(
             UrlParser.parse(input)
                 ?: return failure(input, RoutingFailure.MALFORMED_URL, TraceReason.NOT_ELIGIBLE)
         val route = routeMatcher.match(url.host)?.takeIf { ServiceLinks.matchesRoute(it.id, url) }
-        val selectedFrontendId = route?.let { context.selectedFrontends[it.id] }
-        val frontend = route?.frontends?.find { it.id == selectedFrontendId } ?: route?.frontends?.firstOrNull()
+        val frontend = route?.resolveFrontend(context.selectedFrontends, context.instanceSelections)
         val scope = context.customTrackingScope()
         return when {
             // Explicit user exceptions keep the URL byte-for-byte intact.

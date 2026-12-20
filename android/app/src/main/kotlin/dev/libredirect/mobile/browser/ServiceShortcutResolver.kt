@@ -2,6 +2,7 @@ package dev.libredirect.mobile.browser
 
 import dev.libredirect.mobile.core.manifest.Route
 import dev.libredirect.mobile.core.routing.InstanceSelection
+import dev.libredirect.mobile.core.routing.resolveFrontend
 
 /**
  * Instance a home-screen service shortcut (C3) should open, extracted so the
@@ -17,8 +18,7 @@ object ServiceShortcutResolver {
         instanceSelections: Map<String, InstanceSelection>,
     ): String? {
         route ?: return null
-        val frontendId = selectedFrontends[route.id] ?: route.frontends.first().id
-        val frontend = route.frontends.find { it.id == frontendId } ?: route.frontends.first()
+        val frontend = route.resolveFrontend(selectedFrontends, instanceSelections)
         return when (val selection = instanceSelections["${route.id}/${frontend.id}"]) {
             is InstanceSelection.Pinned -> selection.instance
             is InstanceSelection.Custom -> selection.instance

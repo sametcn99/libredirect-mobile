@@ -14,12 +14,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +55,8 @@ import dev.libredirect.mobile.redirect.SetupCheck
 import dev.libredirect.mobile.redirect.SupportedService
 import dev.libredirect.mobile.redirect.WebLinkSettings
 import dev.libredirect.mobile.redirect.WebLinkState
+import dev.libredirect.mobile.redirect.supportedServices
+import dev.libredirect.mobile.ui.services.ServiceCategory
 import dev.libredirect.mobile.ui.settings.BrowserRoleHost
 
 @Composable
@@ -75,20 +84,83 @@ internal fun RoutingSetupScreen(
             )
         },
     ) { padding ->
-        Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+        var query by rememberSaveable { mutableStateOf("") }
+        var category by rememberSaveable { mutableStateOf(ServiceCategory.ALL) }
+        val services = remember(query, category) { matchingServices(query, category) }
+        LazyColumn(
+            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SupportedLinks(state) { enabled ->
-                if (!WebLinkSettings.setSupportedOnly(context, enabled)) context.showSettingsError()
-                state = WebLinkSettings.read(context)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SupportedLinks(state) { enabled ->
+                        if (!WebLinkSettings.setSupportedOnly(context, enabled)) context.showSettingsError()
+                        state = WebLinkSettings.read(context)
+                    }
+                    HorizontalDivider()
+                    Text(
+                        stringResource(R.string.setup_target, browserLabel),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(stringResource(R.string.setup_target_help))
+                    TextButton(onClick = onBrowserClick) { Text(stringResource(R.string.setup_change_target)) }
+                    HorizontalDivider()
+                    DefaultBrowserSetup(state)
+                    HorizontalDivider()
+                }
             }
-            HorizontalDivider()
-            Text(stringResource(R.string.setup_target, browserLabel), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.setup_target_help))
-            TextButton(onClick = onBrowserClick) { Text(stringResource(R.string.setup_change_target)) }
-            HorizontalDivider()
-            DefaultBrowserSetup(state)
+            item {
+                ServiceFilters(query, { query = it }, category, { category = it })
+                Text(stringResource(R.string.services_count_fmt, services.size))
+            }
+            items(services, key = { it.id }) { service -> ServiceHosts(service, state) }
+        }
+    }
+}
+
+internal fun matchingServices(
+    query: String,
+    category: ServiceCategory,
+): List<SupportedService> {
+    val term = query.trim()
+    return supportedServices.filter { service ->
+        val matchesCategory = category == ServiceCategory.ALL || ServiceCategory.of(service.id) == category
+        val matchesSearch =
+            service.title.contains(term, ignoreCase = true) ||
+                service.hosts.any { it.contains(term, ignoreCase = true) }
+        matchesCategory && matchesSearch
+    }
+}
+
+@Composable
+private fun ServiceFilters(
+    query: String,
+    onQuery: (String) -> Unit,
+    category: ServiceCategory,
+    onCategory: (ServiceCategory) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        label = { Text(stringResource(R.string.setup_search)) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
+                }
+            }
+        },
+    )
+    val categories = remember { supportedServices.map { ServiceCategory.of(it.id) }.toSet() + ServiceCategory.ALL }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(ServiceCategory.entries.filter { it in categories }) { option ->
+            FilterChip(
+                selected = category == option,
+                onClick = { onCategory(if (category == option) ServiceCategory.ALL else option) },
+                label = { Text(stringResource(option.labelRes)) },
+            )
         }
     }
 }
@@ -136,7 +208,6 @@ private fun SupportedLinks(
         if (!WebLinkSettings.openSettings(context)) context.showSettingsError()
     }) { Text(stringResource(R.string.setup_manage)) }
     Text(stringResource(R.string.setup_defaults_help), style = MaterialTheme.typography.bodySmall)
-    SupportedService.entries.forEach { service -> ServiceHosts(service, state) }
 }
 
 @Composable

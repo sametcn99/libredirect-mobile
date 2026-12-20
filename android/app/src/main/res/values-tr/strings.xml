@@ -598,6 +598,7 @@
     <string name="inspect_signed">İmzalı bağlantı korundu</string>
     <string name="inspect_exception">Bir istisna bu bağlantıyı olduğu gibi korudu</string>
     <string name="inspect_disabled">Bu bağlantı için yönlendirme kapalı</string>
+    <string name="setup_search">Hizmet veya alan adı ara</string>
     <string name="setup_title">Yönlendirme kurulumu</string>
     <string name="setup_role">Varsayılan tarayıcı</string>
     <string name="setup_request_role">Varsayılan tarayıcıyı seç</string>

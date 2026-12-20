@@ -13,18 +13,11 @@ import android.provider.Settings
 import androidx.annotation.RequiresApi
 
 /** Static APK entry points, independent of the user's live service and instance catalog. */
-internal enum class SupportedService(
+internal data class SupportedService(
+    val id: String,
     val title: String,
     val hosts: List<String>,
-) {
-    YOUTUBE("YouTube", listOf("youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be")),
-    REDDIT("Reddit", listOf("reddit.com", "www.reddit.com", "old.reddit.com")),
-    TWITTER(
-        "X / Twitter",
-        listOf("x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"),
-    ),
-    INSTAGRAM("Instagram", listOf("instagram.com", "www.instagram.com")),
-}
+)
 
 internal enum class HostStatus { SELECTED, VERIFIED, UNSELECTED, UNKNOWN }
 

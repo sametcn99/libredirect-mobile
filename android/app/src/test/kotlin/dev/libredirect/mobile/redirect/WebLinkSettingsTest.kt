@@ -3,14 +3,15 @@ package dev.libredirect.mobile.redirect
 import dev.libredirect.mobile.core.manifest.ManifestJson
 import dev.libredirect.mobile.core.routing.InstanceSelection
 import dev.libredirect.mobile.core.routing.RoutingContext
+import dev.libredirect.mobile.core.routing.RoutingResult
 import dev.libredirect.mobile.core.routing.UrlRouter
+import dev.libredirect.mobile.ui.home.matchingServices
+import dev.libredirect.mobile.ui.services.ServiceCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.w3c.dom.Element
 import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 class WebLinkSettingsTest {
     private val source = File("src/main")
@@ -31,33 +32,74 @@ class WebLinkSettingsTest {
 
     @Test
     fun instagramOffersBothDirectDomains() {
-        val instagram = SupportedService.entries.singleOrNull { it.name == "INSTAGRAM" }
-        assertEquals(setOf("instagram.com", "www.instagram.com"), instagram?.hosts?.toSet())
+        val instagram = supportedServices.single { it.id == "instagram" }
+        assertEquals(setOf("instagram.com", "www.instagram.com"), instagram.hosts.toSet())
     }
 
     @Test
-    fun declaredWebHostsMatchSetupAndBundledRoutes() {
-        val manifest =
-            DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(source.resolve("AndroidManifest.xml"))
-        val filters = manifest.getElementsByTagName("intent-filter")
-        val hosts = mutableListOf<String>()
-        for (index in 0 until filters.length) {
-            val filter = filters.item(index) as Element
-            val data = filter.getElementsByTagName("data")
-            val entries = (0 until data.length).map { data.item(it) as Element }
-            val group = entries.map { it.getAttribute("android:host") }.filter(String::isNotEmpty)
-            if (group.isEmpty()) continue
-            assertEquals(".redirect.RedirectActivity", (filter.parentNode as Element).getAttribute("android:name"))
-            assertFalse(filter.getAttribute("android:autoVerify").toBoolean())
-            val schemes = entries.map { it.getAttribute("android:scheme") }.filter(String::isNotEmpty)
-            assertEquals(setOf("http", "https"), schemes.toSet())
-            val service = SupportedService.entries.single { it.hosts.toSet() == group.toSet() }
-            val route = catalog.routes.single { it.id == service.name.lowercase() }
-            assertTrue(route.hosts.containsAll(group))
-            hosts.addAll(group)
+    fun setupCoversAllRoutableServicesExceptInfrastructureAndUnboundedWikis() {
+        val excluded = setOf("youtube-1", "search", "fandom")
+        val expected =
+            catalog.routes.filter { route -> route.frontends.any { it.instances.isNotEmpty() } }
+                .map { it.id }.toSet() - excluded
+        assertEquals(expected.sorted(), supportedServices.map { it.id }.sorted())
+        val hosts = supportedServices.flatMap { it.hosts }
+        assertEquals(hosts.size, hosts.distinct().size)
+        val legacy =
+            listOf(
+                "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+                "reddit.com", "www.reddit.com", "old.reddit.com",
+                "x.com", "www.x.com", "mobile.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com",
+                "instagram.com", "www.instagram.com",
+            )
+        assertTrue(hosts.containsAll(legacy))
+        assertTrue(hosts.containsAll(listOf("www.tiktok.com", "github.com", "medium.com", "tr.wikipedia.org")))
+    }
+
+    private fun examplePath(
+        serviceId: String,
+        host: String,
+    ): String =
+        when {
+            host.endsWith("youtu.be") -> "/abc123"
+            host.endsWith("youtube-nocookie.com") -> "/embed/abc123"
+            serviceId == "youtube" -> "/watch?v=abc123"
+            serviceId == "tiktok" -> "/@sample/video/12345678"
+            serviceId == "maps" -> "/?q=Amsterdam"
+            serviceId == "wikipedia" -> "/wiki/Ankara"
+            else -> "/example"
         }
-        assertEquals(SupportedService.entries.flatMap { it.hosts }.sorted(), hosts.sorted())
+
+    @Test
+    fun everyOfferedHostActuallyRedirectsWithABundledFrontend() {
+        val router = UrlRouter(catalog)
+        for (service in supportedServices) {
+            for (host in service.hosts) {
+                val path = examplePath(service.id, host)
+                val url = "https://$host$path"
+                val context =
+                    if (host.endsWith("youtu.be") || host.endsWith("youtube-nocookie.com")) {
+                        RoutingContext(selectedFrontends = mapOf("youtube" to "invidious"))
+                    } else {
+                        RoutingContext()
+                    }
+                val result = router.resolve(url, context)
+                assertTrue(
+                    "No bundled redirect for $url",
+                    result is RoutingResult.Redirect && result.routeId == service.id &&
+                        result.redirectedUrl.startsWith("https://") && result.redirectedUrl != url,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun setupSearchCombinesCategoryTitleAndAddress() {
+        assertEquals(supportedServices, matchingServices("", ServiceCategory.ALL))
+        assertEquals("github", matchingServices(" GIST.GITHUB ", ServiceCategory.DEV).single().id)
+        assertEquals("twitter", matchingServices("X / Twitter", ServiceCategory.SOCIAL).single().id)
+        assertTrue(matchingServices("github", ServiceCategory.SOCIAL).isEmpty())
+        assertTrue(matchingServices("l.instagram.com", ServiceCategory.ALL).isEmpty())
     }
 
     @Test

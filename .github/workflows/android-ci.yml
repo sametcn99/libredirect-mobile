@@ -39,8 +39,8 @@ jobs:
       - name: detekt
         run: ./gradlew detekt
 
-      - name: Core module unit tests
-        run: ./gradlew :core:test
+      - name: Core and supported link generator unit tests
+        run: ./gradlew :core:test :linkgen:test
 
       # Guards the pure-JVM :core module against java.*/android.* APIs that
       # do not exist on the app's minSdk (26) — Android lint cannot check a

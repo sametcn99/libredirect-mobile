@@ -598,6 +598,7 @@
     <string name="inspect_signed">Signed link preserved</string>
     <string name="inspect_exception">An exception kept this link unchanged</string>
     <string name="inspect_disabled">Routing is off for this link</string>
+    <string name="setup_search">Search services or domains</string>
     <string name="setup_title">Routing setup</string>
     <string name="setup_role">Default browser</string>
     <string name="setup_request_role">Choose default browser</string>

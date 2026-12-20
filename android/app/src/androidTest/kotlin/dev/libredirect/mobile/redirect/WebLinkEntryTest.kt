@@ -29,7 +29,7 @@ class WebLinkEntryTest {
     fun installedPackageOffersExactlyTheSetupHosts() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val state = WebLinkSettings.read(context)
-            assertEquals(SupportedService.entries.flatMap { it.hosts }.toSet(), state.domains.keys)
+            assertEquals(supportedServices.flatMap { it.hosts }.toSet(), state.domains.keys)
         }
         val fallback = manager.getActivityInfo(ComponentName(context, AskFallbackActivity::class.java), 0)
         assertFalse(fallback.exported)
@@ -47,9 +47,15 @@ class WebLinkEntryTest {
             assertTrue(handlers(webLink("https://instagram.com.example.org/")).isEmpty())
             assertTrue(handlers(webLink("https://m.instagram.com/")).isEmpty())
             assertTrue(handlers(webLink("https://l.instagram.com/")).isEmpty())
-            SupportedService.entries.flatMap { it.hosts }.forEach { host ->
+            val excluded =
+                listOf(
+                    "google.com", "www.google.com", "t.co", "pbs.twimg.com", "i.ytimg.com", "i.pinimg.com",
+                    "raw.githubusercontent.com", "chatgpt.com", "random.medium.com", "api.pinterest.com",
+                )
+            excluded.forEach { host -> assertTrue(host, handlers(webLink("https://$host/")).isEmpty()) }
+            supportedServices.flatMap { it.hosts }.forEach { host ->
                 assertEquals(host, setOf(router), handlers(webLink("http://$host/")))
-                assertEquals(host, setOf(router), handlers(webLink("https://$host/")))
+                assertEquals(host, setOf(router), handlers(webLink("https://$host/some/path?q=1#fragment")))
             }
             assertTrue(router in handlers(Intent(Intent.ACTION_SEND).setType("text/plain")))
             assertTrue(router in handlers(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain")))
