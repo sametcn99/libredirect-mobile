@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -51,13 +50,11 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,6 +84,8 @@ import dev.libredirect.mobile.downloads.etaParts
 import dev.libredirect.mobile.downloads.fileExtensionOf
 import dev.libredirect.mobile.downloads.filterDownloads
 import dev.libredirect.mobile.downloads.formatByteSize
+import dev.libredirect.mobile.ui.components.FilterOption
+import dev.libredirect.mobile.ui.components.SearchField
 
 private val APK_EXTENSIONS = setOf("apk", "xapk", "apks", "aab")
 private const val TRACK_ALPHA = 0.25f
@@ -162,35 +161,22 @@ fun DownloadsSheet(
                 onDismiss = actions.onDismiss,
             )
 
-            OutlinedTextField(
+            SearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text(stringResource(R.string.downloads_search_hint)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = null)
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                hint = stringResource(R.string.downloads_search_hint),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
 
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(DownloadCategory.entries) { category ->
-                    FilterChip(
+                    FilterOption(
                         selected = selectedCategory == category,
                         onClick = { selectedCategory = category },
-                        label = { Text(stringResource(categoryLabelRes(category))) },
+                        label = stringResource(categoryLabelRes(category)),
                     )
                 }
             }
@@ -374,12 +360,12 @@ private fun DownloadItemCard(
         }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = containerColor,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .clickable(enabled = canOpen) { actions.onOpenFile(item) },
     ) {
         Column(

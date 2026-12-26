@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,15 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.AlertDialog
@@ -31,9 +28,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,13 +46,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
-import dev.libredirect.mobile.core.url.UrlParser
 import dev.libredirect.mobile.redirect.LinkInspection
 import dev.libredirect.mobile.settings.SiteSetting
 
+private const val SITE_SHEET_HEIGHT = 0.86f
 private const val ZOOM_DEFAULT = 100
 private const val ZOOM_STEP = 25
 private const val ZOOM_MIN = 50
@@ -78,6 +75,7 @@ fun SiteSettingsSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var current by remember(tab.id, tab.url) { mutableStateOf(siteSetting ?: SiteSetting()) }
+    var otherLink by remember(tab.id, tab.url) { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
 
@@ -110,82 +108,116 @@ fun SiteSettingsSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp),
-        ) {
+        val source = tab.inspectionAddress
+        val inspection by produceState<LinkInspection?>(null, source) {
+            value = destinations.inspect(source)
+        }
+        val preview = remember(tab.id, source) { LinkPreviewState("") }
+        Column(Modifier.fillMaxHeight(SITE_SHEET_HEIGHT)) {
+            SiteTabs(otherLink) { otherLink = it }
+            if (otherLink) {
+                LinkPreviewContent(preview, destinations.inspect, viewModel, tab.isIncognito, onDismiss)
+            } else {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 24.dp),
+                ) {
+                    SiteHeader(tab)
+                    val notice = tab.mappedRedirect
+                    val result = inspection?.takeIf { it.original == source }
+                    if (result != null) {
+                        LinkDetails(result, viewModel, tab.isIncognito, onDismiss, tab)
+                    } else {
+                        Text(stringResource(R.string.inspect_loading), modifier = Modifier.padding(20.dp))
+                    }
+                    HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                    SiteToggleRow(
+                        title = stringResource(R.string.site_settings_content_blocking),
+                        subtitle = stringResource(R.string.browser_blocked_fmt, tab.blockedCount),
+                        checked = current.contentBlocking ?: defaults.contentBlocking ?: true,
+                        onChange = { value -> update { it.copy(contentBlocking = value) } },
+                    )
+                    ServiceRuleRow(notice, result) { routeId ->
+                        onDismiss()
+                        destinations.onService(routeId)
+                    }
+                    ExpandableSiteRow(
+                        icon = Icons.Default.Settings,
+                        label = stringResource(R.string.browser_site_settings_title),
+                        onClick = { advanced = !advanced },
+                        expanded = advanced,
+                    )
+                    if (advanced) {
+                        SiteOverrides(
+                            current = current,
+                            defaults = defaults,
+                            onToggle = ::update,
+                            onReset = onReset,
+                        )
+                        if (tab.isSecure && viewModel.isSiteDataDeletionSupported()) {
+                            MenuRow(
+                                icon = Icons.Default.DeleteSweep,
+                                label = stringResource(R.string.browser_clear_this_site),
+                                onClick = { confirmClear = true },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SiteTabs(
+    otherLink: Boolean,
+    onSelect: (Boolean) -> Unit,
+) {
+    PrimaryTabRow(selectedTabIndex = if (otherLink) 1 else 0) {
+        Tab(
+            selected = !otherLink,
+            onClick = { onSelect(false) },
+            text = { Text(stringResource(R.string.chrome_site)) },
+        )
+        Tab(
+            selected = otherLink,
+            onClick = { onSelect(true) },
+            text = { Text(stringResource(R.string.chrome_other_link)) },
+        )
+    }
+}
+
+@Composable
+private fun SiteHeader(tab: BrowserTab) {
+    val secure = tab.isSecure
+    val color = if (secure) MaterialTheme.colorScheme.routingAccent else MaterialTheme.colorScheme.error
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(shape = RoundedCornerShape(14.dp), color = color.copy(alpha = 0.12f)) {
+            Icon(
+                imageVector = if (secure) Icons.Default.Lock else Icons.Outlined.LockOpen,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.padding(10.dp),
+            )
+        }
+        Column(Modifier.weight(1f)) {
             Text(
-                text = stringResource(R.string.chrome_site),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                tab.addressHost,
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
+                fontWeight = FontWeight.SemiBold,
             )
-            val notice = tab.mappedRedirect
-            val source = tab.inspectionAddress
-            // Re-run only the offline cleanup. The actual instance always comes from the active tab.
-            val inspection by produceState<LinkInspection?>(null, source) {
-                value = destinations.inspect(source)
-            }
-            SiteSummary(tab, inspection)
-            if (notice != null) {
-                if (viewModel.canChangeInstance()) {
-                    MenuRow(
-                        icon = Icons.Default.SwapHoriz,
-                        label = stringResource(R.string.chrome_instance),
-                        onClick = dismissThen(viewModel::openInstancePickerIfAvailable),
-                    )
-                }
-                MenuRow(
-                    icon = Icons.AutoMirrored.Filled.OpenInNew,
-                    label = stringResource(R.string.inspect_unmodified),
-                    onClick = dismissThen(viewModel::openOriginalOnce),
-                )
-                MenuRow(
-                    icon = Icons.Default.ContentCopy,
-                    label = stringResource(R.string.browser_menu_copy_original),
-                    onClick = dismissThen(viewModel::copyOriginalLink),
-                )
-            }
-            MenuRow(
-                icon = Icons.Default.Link,
-                label = stringResource(R.string.inspect_title),
-                onClick = dismissThen { destinations.onInspect(source) },
+            Text(
+                stringResource(if (secure) R.string.browser_secure_connection else R.string.browser_not_secure),
+                style = MaterialTheme.typography.bodySmall,
+                color = color,
             )
-            HorizontalDivider(Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
-            SiteToggleRow(
-                title = stringResource(R.string.site_settings_content_blocking),
-                subtitle = stringResource(R.string.browser_blocked_fmt, tab.blockedCount),
-                checked = current.contentBlocking ?: defaults.contentBlocking ?: true,
-                onChange = { value -> update { it.copy(contentBlocking = value) } },
-            )
-            ServiceRuleRow(notice, inspection) { routeId ->
-                onDismiss()
-                destinations.onService(routeId)
-            }
-            MenuRow(
-                icon = Icons.Default.Settings,
-                label = stringResource(R.string.browser_site_settings_title),
-                onClick = { advanced = !advanced },
-                trailing = if (advanced) "−" else "+",
-            )
-            if (advanced) {
-                SiteOverrides(
-                    current = current,
-                    defaults = defaults,
-                    onToggle = ::update,
-                    onReset = onReset,
-                )
-                if (tab.isSecure && viewModel.isSiteDataDeletionSupported()) {
-                    MenuRow(
-                        icon = Icons.Default.DeleteSweep,
-                        label = stringResource(R.string.browser_clear_this_site),
-                        onClick = { confirmClear = true },
-                    )
-                }
-            }
         }
     }
 }
@@ -202,78 +234,6 @@ private fun ServiceRuleRow(
         label = stringResource(R.string.chrome_service_rule, notice?.serviceName ?: routeId),
         onClick = { onService(routeId) },
     )
-}
-
-@Composable
-private fun SiteSummary(
-    tab: BrowserTab,
-    inspection: LinkInspection?,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(18.dp),
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Icon(
-                    imageVector = if (tab.isSecure) Icons.Default.Lock else Icons.Outlined.LockOpen,
-                    contentDescription = null,
-                    tint = if (tab.isSecure) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                )
-                Column {
-                    Text(tab.addressHost, style = MaterialTheme.typography.titleMedium)
-                    val security = if (tab.isSecure) R.string.browser_secure_connection else R.string.browser_not_secure
-                    Text(stringResource(security), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            HorizontalDivider()
-            val notice = tab.mappedRedirect
-            if (notice != null) {
-                Text(
-                    stringResource(R.string.browser_redirect_from_to_fmt, notice.serviceName, notice.frontendName),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.routingAccent,
-                )
-                AddressLabel(stringResource(R.string.inspect_original), notice.originalUrl)
-            } else {
-                Text(stringResource(R.string.chrome_direct), style = MaterialTheme.typography.titleSmall)
-            }
-            if (inspection != null && inspection.cleaned != inspection.original) {
-                if (notice == null && inspection.original != tab.url) {
-                    AddressLabel(stringResource(R.string.inspect_original), inspection.original)
-                }
-                AddressLabel(stringResource(R.string.inspect_cleaned), inspection.cleaned)
-                if (inspection.removedParameters.isNotEmpty()) {
-                    AddressLabel(
-                        stringResource(R.string.inspect_removed_names),
-                        inspection.removedParameters.joinToString(),
-                    )
-                }
-            }
-            AddressLabel(stringResource(R.string.chrome_destination), tab.url)
-        }
-    }
-}
-
-@Composable
-private fun AddressLabel(
-    label: String,
-    url: String,
-) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        Text(
-            url,
-            style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @Composable
@@ -397,71 +357,4 @@ private fun SiteToggleRow(
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }
-}
-
-/** Keep private text local to this tab and never dispatch it to a normal tab via an Android intent. */
-@Composable
-internal fun PrivateInspectionDialog(
-    input: String,
-    inspect: suspend (String) -> LinkInspection,
-    onOpen: (String) -> Unit,
-    onCopy: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var draft by remember { mutableStateOf(input) }
-    var submitted by remember { mutableStateOf(input.trim()) }
-    val address =
-        remember(submitted) {
-            if (submitted.contains('.') && "://" !in submitted) "https://$submitted" else submitted
-        }
-    val valid = remember(address) { UrlParser.parse(address)?.scheme in setOf("https", "http") }
-    val inspection by produceState<LinkInspection?>(null, address) {
-        value = if (valid) inspect(address) else null
-    }
-    val result = inspection?.takeIf { it.original == address && submitted == draft.trim() }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.inspect_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    label = { Text(stringResource(R.string.tab_switcher_incognito_badge)) },
-                    maxLines = 4,
-                )
-                if (result != null) {
-                    AddressLabel(stringResource(R.string.inspect_cleaned), result.cleaned)
-                    result.destination?.let { AddressLabel(stringResource(R.string.inspect_destination), it) }
-                    TextButton(onClick = { onCopy(result.cleaned) }) {
-                        Text(stringResource(R.string.inspect_copy))
-                    }
-                } else if (!valid && submitted.isNotBlank() && draft.trim() == submitted) {
-                    Text(stringResource(R.string.home_quick_link_error), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = {
-            if (result != null) {
-                TextButton(
-                    onClick = {
-                        onDismiss()
-                        // Route the original again inside the same private profile with its current policies.
-                        onOpen(result.original)
-                    },
-                ) { Text(stringResource(R.string.inspect_open)) }
-            } else {
-                TextButton(onClick = { submitted = draft.trim() }, enabled = draft.isNotBlank()) {
-                    Text(stringResource(R.string.chrome_inspect))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-        },
-    )
 }

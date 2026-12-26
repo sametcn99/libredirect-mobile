@@ -18,5 +18,4 @@ data class HomeActions(
     val onResumeRouting: () -> Unit = {},
     val onResetPrivacyStats: () -> Unit = {},
     val onOpenSetup: () -> Unit = {},
-    val onInspectLinks: (String) -> Unit = {},
 )

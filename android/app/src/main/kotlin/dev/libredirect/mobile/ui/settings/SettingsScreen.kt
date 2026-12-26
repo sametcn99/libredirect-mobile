@@ -25,16 +25,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -49,17 +48,14 @@ import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import dev.libredirect.mobile.R
-import dev.libredirect.mobile.browser.BrowserLauncher
 import dev.libredirect.mobile.settings.BackupOptions
 import dev.libredirect.mobile.settings.CustomTrackingParam
 import dev.libredirect.mobile.settings.HostLinkPolicy
@@ -84,6 +79,14 @@ import dev.libredirect.mobile.settings.TabAutoClose
 import dev.libredirect.mobile.ui.MainUiState
 import dev.libredirect.mobile.ui.browser.SearchEngine
 import dev.libredirect.mobile.ui.browser.SearchEngineDialog
+import dev.libredirect.mobile.ui.components.CountBadge
+import dev.libredirect.mobile.ui.components.PageBar
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.PanelDivider
+import dev.libredirect.mobile.ui.components.PreferenceRow
+import dev.libredirect.mobile.ui.components.SearchField
+import dev.libredirect.mobile.ui.components.SectionHeading
+import dev.libredirect.mobile.ui.components.ToggleRow
 
 private const val GITHUB_REPO_URL = "https://github.com/sametcn99/libredirect-mobile"
 
@@ -145,29 +148,22 @@ fun SettingsScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                navigationIcon = { dev.libredirect.mobile.ui.BrowserBackButton(onBack) },
-                title = { Text(stringResource(R.string.settings_title), fontWeight = FontWeight.Bold) },
-            )
-        },
+        topBar = { PageBar(stringResource(R.string.settings_title), onBack) },
         modifier = modifier.fillMaxSize(),
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(padding),
         ) {
             item {
-                androidx.compose.material3.OutlinedTextField(
+                SearchField(
                     value = settingsQuery,
                     onValueChange = { settingsQuery = it },
-                    label = { Text(stringResource(R.string.settings_search_preferences)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    hint = stringResource(R.string.settings_search_preferences),
                 )
             }
 
@@ -177,12 +173,14 @@ fun SettingsScreen(
 
             if (matches(R.string.layout_title, R.string.layout_toolbar, R.string.layout_opening)) {
                 item {
-                    SettingsCardItem(
-                        icon = Icons.Default.Language,
-                        title = stringResource(R.string.layout_title),
-                        subtitle = stringResource(R.string.layout_subtitle),
-                        onClick = onLayout,
-                    )
+                    Panel {
+                        SettingsCardItem(
+                            icon = Icons.Default.Dashboard,
+                            title = stringResource(R.string.layout_title),
+                            subtitle = stringResource(R.string.layout_subtitle),
+                            onClick = onLayout,
+                        )
+                    }
                 }
             }
 
@@ -201,108 +199,97 @@ fun SettingsScreen(
                 }
 
                 item {
-                    val isInApp = state.selectedBrowserPackage == BrowserLauncher.IN_APP_BROWSER_PACKAGE
-                    val badge = if (isInApp) stringResource(R.string.settings_badge_in_app) else null
-                    SettingsCardItem(
-                        icon = Icons.Default.Language,
-                        title = stringResource(R.string.settings_default_browser),
-                        subtitle = state.selectedBrowserLabel,
-                        badge = badge,
-                        onClick = actions.onBrowserClick,
-                    )
-                }
-
-                item {
-                    SettingsCardItem(
-                        icon = Icons.Default.Public,
-                        title = stringResource(R.string.setup_title),
-                        subtitle = stringResource(R.string.setup_summary),
-                        onClick = actions.onOpenSetup,
-                    )
-                }
-
-                item {
-                    SettingsCardItem(
-                        icon = Icons.Default.Translate,
-                        title = stringResource(R.string.settings_language),
-                        subtitle =
-                            when {
-                                currentLanguageTag.isBlank() ->
-                                    stringResource(
-                                        R.string.settings_language_system_default,
-                                    )
-                                currentLanguageTag.startsWith("tr", ignoreCase = true) -> "Türkçe"
-                                else -> "English"
-                            },
-                        onClick = { isLanguageDialogVisible = true },
-                    )
-                }
-
-                item {
-                    SettingsCardItem(
-                        icon = Icons.Default.Search,
-                        title = stringResource(R.string.settings_search_engine),
-                        subtitle =
-                            SearchEngine.resolve(
-                                selectedId = state.searchEngine,
-                                customName = state.customSearchEngineName,
-                                customUrl = state.customSearchEngineUrl,
-                            ).displayName,
-                        onClick = { isSearchEngineDialogVisible = true },
-                    )
-                }
-
-                item {
-                    SettingsCardItem(
-                        icon = Icons.Default.Block,
-                        title = stringResource(R.string.settings_exceptions),
-                        subtitle = stringResource(R.string.settings_exceptions_subtitle_fmt, state.exceptions.size),
-                        onClick = actions.onExceptionsClick,
-                    )
-                }
-
-                item {
-                    SettingsCardItem(
-                        icon = Icons.Default.Tune,
-                        title = stringResource(R.string.settings_custom_services),
-                        subtitle =
-                            stringResource(
-                                R.string.settings_custom_services_subtitle_fmt,
-                                state.customRoutes.size,
-                            ),
-                        onClick = actions.onCustomServicesClick,
-                    )
-                }
-
-                item {
-                    val isAppLockAvailable =
-                        remember {
-                            androidx.biometric.BiometricManager
-                                .from(context)
-                                .canAuthenticate(
-                                    androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-                                ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
-                        }
-                    if (isAppLockAvailable) {
-                        SettingsToggleItem(
-                            icon = Icons.Default.Lock,
-                            title = stringResource(R.string.settings_app_lock),
-                            subtitle = stringResource(R.string.settings_app_lock_desc),
-                            checked = state.appLockEnabled,
-                            onCheckedChange = actions.onAppLockChange,
+                    Panel {
+                        SettingsCardItem(
+                            icon = Icons.Default.Language,
+                            title = stringResource(R.string.settings_default_browser),
+                            subtitle = state.selectedBrowserLabel,
+                            onClick = actions.onBrowserClick,
+                        )
+                        PanelDivider()
+                        SettingsCardItem(
+                            icon = Icons.Default.Public,
+                            title = stringResource(R.string.setup_title),
+                            subtitle = stringResource(R.string.setup_summary),
+                            onClick = actions.onOpenSetup,
+                        )
+                        PanelDivider()
+                        SettingsCardItem(
+                            icon = Icons.Default.Translate,
+                            title = stringResource(R.string.settings_language),
+                            subtitle =
+                                when {
+                                    currentLanguageTag.isBlank() ->
+                                        stringResource(
+                                            R.string.settings_language_system_default,
+                                        )
+                                    currentLanguageTag.startsWith("tr", ignoreCase = true) -> "Türkçe"
+                                    else -> "English"
+                                },
+                            onClick = { isLanguageDialogVisible = true },
+                        )
+                        PanelDivider()
+                        SettingsCardItem(
+                            icon = Icons.Default.Search,
+                            title = stringResource(R.string.settings_search_engine),
+                            subtitle =
+                                SearchEngine.resolve(
+                                    selectedId = state.searchEngine,
+                                    customName = state.customSearchEngineName,
+                                    customUrl = state.customSearchEngineUrl,
+                                ).displayName,
+                            onClick = { isSearchEngineDialogVisible = true },
                         )
                     }
                 }
 
                 item {
-                    SettingsToggleItem(
-                        icon = Icons.Default.ContentPaste,
-                        title = stringResource(R.string.settings_clipboard_offer),
-                        subtitle = stringResource(R.string.settings_clipboard_offer_desc),
-                        checked = state.clipboardOfferEnabled,
-                        onCheckedChange = actions.onClipboardOfferChange,
-                    )
+                    Panel {
+                        SettingsCardItem(
+                            icon = Icons.Default.Block,
+                            title = stringResource(R.string.settings_exceptions),
+                            subtitle = stringResource(R.string.settings_exceptions_subtitle_fmt, state.exceptions.size),
+                            onClick = actions.onExceptionsClick,
+                        )
+                        PanelDivider()
+                        SettingsCardItem(
+                            icon = Icons.Default.Tune,
+                            title = stringResource(R.string.settings_custom_services),
+                            subtitle =
+                                stringResource(
+                                    R.string.settings_custom_services_subtitle_fmt,
+                                    state.customRoutes.size,
+                                ),
+                            onClick = actions.onCustomServicesClick,
+                        )
+                        val isAppLockAvailable =
+                            remember {
+                                androidx.biometric.BiometricManager
+                                    .from(context)
+                                    .canAuthenticate(
+                                        androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                            androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                                    ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                            }
+                        if (isAppLockAvailable) {
+                            PanelDivider()
+                            ToggleRow(
+                                icon = Icons.Default.Lock,
+                                title = stringResource(R.string.settings_app_lock),
+                                subtitle = stringResource(R.string.settings_app_lock_desc),
+                                checked = state.appLockEnabled,
+                                onCheckedChange = actions.onAppLockChange,
+                            )
+                        }
+                        PanelDivider()
+                        ToggleRow(
+                            icon = Icons.Default.ContentPaste,
+                            title = stringResource(R.string.settings_clipboard_offer),
+                            subtitle = stringResource(R.string.settings_clipboard_offer_desc),
+                            checked = state.clipboardOfferEnabled,
+                            onCheckedChange = actions.onClipboardOfferChange,
+                        )
+                    }
                 }
 
                 item {
@@ -321,13 +308,15 @@ fun SettingsScreen(
                 }
 
                 item {
-                    SettingsToggleItem(
-                        icon = Icons.Default.Autorenew,
-                        title = stringResource(R.string.settings_auto_instance_refresh),
-                        subtitle = stringResource(R.string.settings_auto_instance_refresh_desc),
-                        checked = state.autoInstanceRefreshEnabled,
-                        onCheckedChange = actions.onAutoInstanceRefreshChange,
-                    )
+                    Panel {
+                        ToggleRow(
+                            icon = Icons.Default.Autorenew,
+                            title = stringResource(R.string.settings_auto_instance_refresh),
+                            subtitle = stringResource(R.string.settings_auto_instance_refresh_desc),
+                            checked = state.autoInstanceRefreshEnabled,
+                            onCheckedChange = actions.onAutoInstanceRefreshChange,
+                        )
+                    }
                 }
             }
 
@@ -472,67 +461,7 @@ private fun LanguageDialog(
 
 @Composable
 internal fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
-    )
-}
-
-@Composable
-internal fun SettingsToggleItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
-        }
-    }
+    SectionHeading(title, modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
@@ -540,79 +469,9 @@ private fun SettingsCardItem(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    badge: String? = null,
     onClick: () -> Unit,
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (badge != null) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Text(
-                                text = badge,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+    PreferenceRow(icon, title, Modifier.clickable(onClick = onClick), subtitle)
 }
 
 @Composable
@@ -625,10 +484,7 @@ private fun ManifestDatabaseCard(
     onRefresh: () -> Unit,
 ) {
     var areNotesExpanded by rememberSaveable { mutableStateOf(false) }
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel {
         Column(
             modifier =
                 Modifier
@@ -641,34 +497,13 @@ private fun ManifestDatabaseCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(
-                        Icons.Default.Security,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_routing_db_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_db_revision_fmt, revision?.toString() ?: "—"),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
+                Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    text = stringResource(R.string.settings_routing_db_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                )
+                CountBadge(stringResource(R.string.settings_db_revision_fmt, revision?.toString() ?: "—"))
             }
 
             if (errorMessage != null) {
@@ -767,10 +602,7 @@ private fun AppVersionCard(
     onOpenRelease: () -> Unit,
     onOpenSourceCode: () -> Unit,
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel {
         Column(
             modifier =
                 Modifier
@@ -788,7 +620,7 @@ private fun AppVersionCard(
                     modifier =
                         Modifier
                             .size(48.dp)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer),
                 ) {
                     Icon(

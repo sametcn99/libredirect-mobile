@@ -8,7 +8,8 @@ Routing rules live in a declarative manifest. This design lets the service catal
 
 The launcher resumes your last normal session or displays a local new tab. No search engine page is requested for an empty tab. Open **⋮ → Customize browser** to start on a new tab or the routing dashboard instead, move the toolbar to the top, switch between one and two rows, select a shortcut or turn off gestures. The same controls are in Settings.
 
-- Tap the address field to search the web or match open tabs, bookmarks and history locally. **Inspect before opening** previews a link. A private tab only suggests other private tabs.
+- Type a domain such as `x.com` to open it over HTTPS using your routing rules. Use **Search** to look up the same text instead, or **Inspect before opening** to preview a link.
+- Address suggestions match services, open tabs, bookmarks and history on your device. Tap the diagonal arrow to edit an address, or the sliders to change a service rule. A private tab only suggests other private tabs.
 - Edit pinned sites from the start page. The wallpaper, shortcuts, recent tabs, saved bookmarks, frequent sites and privacy summary can each be hidden. The routing controls stay available.
 - Tap the site icon to check the actual host, HTTPS status and routing details. On a redirected page you can change instances or open the original once. **⋮ → Page tools** contains reader mode, find, appearance, printing and other actions.
 - Tap the tab counter or swipe the toolbar toward the center of the screen. Swipe horizontally to move between tabs in the same profile. Search, group or close tabs from the full-screen tray. Long-press a link to save it to a group without loading it.
@@ -216,7 +217,8 @@ LibRedirect Mobile **v1.4.0** (build 27) on Android 12. Open a section and selec
 - **Per-service control**: Enable or disable individual services, choose the frontend for each service, set a service to **ask every time**, and pick an instance (Automatic / Fastest / Pinned / Custom). Choose a destination app per service or domain and decide how unavailable alternatives fall back.
 - **Routing exceptions**: Host, host/path, and wildcard (`*.example.com`) rules, plus per-app exclusions based on the sending app's referrer (a convenience, not a security guarantee).
 - **Temporary pause**: Pause routing for 15 minutes, an hour, or until you turn it back on — from the Routing dashboard or the Quick Settings tile.
-- **"Why?" explainer**: Use **Inspect links** on the Routing dashboard or **LibRedirect · Clean links** in Android share. Compare the incoming, cleaned and alternative links, then copy, share, open the selected destination, or open the original once. For a message with several links, select which ones to clean and share the original text with those edits.
+- **Current link** — Tap the lock or shield and choose **Open on another instance** to switch servers for this page without changing your saved instance. **Open unchanged this time** loads the incoming address once in the same tab. Subsequent visits follow your usual rules.
+- **"Why?" explainer**: Tap the lock or shield in the address bar to see **Site and routing**. Compare the incoming and cleaned links with the current address and see which parameters were removed. **Opening options** lets you choose an app for one link or open the original once. Use **Another link** or **LibRedirect · Clean links** in Android share to preview a message and choose which links to clean before copying or sharing it. Private previews keep opening actions in the private tab and omit sharing.
 - **Original-link share/copy**: The browser menu can share or copy the pre-redirect URL, computing it from frontend URLs where safely reversible.
 - **Custom services**: Add, edit, duplicate and test local URL rules with an HTTPS instance or a template using `{instance}`, `{path}`, `{query:name}`, and `{fragment}`.
 - **Fallback policies**: Open the original, ask first, or block automatic fallback for each service. External app handoff and an in-app page load are reported separately.
@@ -288,7 +290,7 @@ The Android client reads a manifest of source hosts, frontends, instances and ro
 | BreezeWiki and Phantom | Fandom wiki articles and wiki search with the source wiki name |
 | Wikiless | Language-specific Wikipedia article links |
 | OpenStreetMap | Google Maps coordinates and zoom, text search, and coordinate-to-coordinate directions |
-| Other YouTube frontends | Supported direct YouTube page links. Check **Inspect links** for the selected frontend's decision. |
+| Other YouTube frontends | Supported direct YouTube page links. Check **Site and routing** for the selected frontend's decision. |
 
 Unsupported formats follow the service's fallback preference.
 

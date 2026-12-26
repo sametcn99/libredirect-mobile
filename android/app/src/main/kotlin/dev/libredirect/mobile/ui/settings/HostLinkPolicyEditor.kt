@@ -1,8 +1,13 @@
 package dev.libredirect.mobile.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -15,9 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.browser.BrowserLauncher
 import dev.libredirect.mobile.settings.HostLinkPolicy
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.PanelDivider
+import dev.libredirect.mobile.ui.components.PreferenceRow
 
 private val domainPattern = Regex("^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$")
 
@@ -27,11 +36,16 @@ internal fun HostLinkPolicyEditor(
     onSave: (String, HostLinkPolicy) -> Unit,
 ) {
     var editing by remember { mutableStateOf<String?>(null) }
-    Column {
+    Panel {
         policies.keys.sorted().forEach { host ->
-            TextButton(onClick = { editing = host }) { Text(host) }
+            PreferenceRow(Icons.Default.Language, host, Modifier.clickable { editing = host })
+            PanelDivider()
         }
-        TextButton(onClick = { editing = "" }) { Text(stringResource(R.string.host_link_rules)) }
+        PreferenceRow(
+            Icons.Default.Add,
+            stringResource(R.string.host_link_rules),
+            Modifier.clickable { editing = "" },
+        )
     }
     editing?.let { host ->
         HostLinkPolicyDialog(host, policies[host] ?: HostLinkPolicy(), onDismiss = { editing = null }) { key, policy ->
@@ -71,6 +85,7 @@ private fun HostLinkPolicyDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
+                    shape = RoundedCornerShape(14.dp),
                     value = host,
                     onValueChange = { host = it },
                     readOnly = initialHost.isNotEmpty(),
@@ -78,6 +93,7 @@ private fun HostLinkPolicyDialog(
                     singleLine = true,
                 )
                 OutlinedTextField(
+                    shape = RoundedCornerShape(14.dp),
                     value = names,
                     onValueChange = { names = it },
                     label = { Text(stringResource(R.string.host_link_preserve)) },

@@ -3,7 +3,6 @@
 package dev.libredirect.mobile.ui.services
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,25 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,15 +33,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.ui.MainUiState
 import dev.libredirect.mobile.ui.ServiceUiState
+import dev.libredirect.mobile.ui.browser.routingAccent
+import dev.libredirect.mobile.ui.components.FilterOption
+import dev.libredirect.mobile.ui.components.PageBar
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.RowArrow
+import dev.libredirect.mobile.ui.components.SearchField
+import dev.libredirect.mobile.ui.components.ServiceMonogram
+import dev.libredirect.mobile.ui.home.NoMatchingServices
 import dev.libredirect.mobile.ui.home.ServiceSort
 import dev.libredirect.mobile.ui.home.ServiceSorter
 
@@ -111,12 +100,7 @@ fun ServicesScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                navigationIcon = { dev.libredirect.mobile.ui.BrowserBackButton(onBack) },
-                title = { Text(stringResource(R.string.services_title), fontWeight = FontWeight.Bold) },
-            )
-        },
+        topBar = { PageBar(stringResource(R.string.services_title), onBack) },
         modifier = modifier.fillMaxSize(),
     ) { padding ->
         androidx.compose.foundation.layout.BoxWithConstraints(
@@ -137,41 +121,11 @@ fun ServicesScreen(
 
             val listPane: @Composable (Modifier) -> Unit = { listModifier ->
                 Column(modifier = listModifier) {
-                    OutlinedTextField(
+                    SearchField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                        placeholder = {
-                            // One line even for long translations: a wrapping
-                            // placeholder grows the whole search field to two rows.
-                            Text(
-                                text = stringResource(R.string.services_search_placeholder),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(
-                                        Icons.Default.Clear,
-                                        contentDescription = stringResource(R.string.action_clear),
-                                    )
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        colors =
-                            OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                                unfocusedBorderColor = Color.Transparent,
-                            ),
+                        hint = stringResource(R.string.services_search_placeholder),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
 
                     LazyRow(
@@ -179,58 +133,69 @@ fun ServicesScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(ServiceFilter.entries) { filter ->
-                            FilterChip(
+                            FilterOption(
                                 selected = selectedFilter == filter,
                                 onClick = { selectedFilter = filter },
-                                label = { Text(stringResource(filter.labelRes)) },
+                                label = stringResource(filter.labelRes),
                             )
                         }
                         // 5.6: category chips.
                         items(ServiceCategory.DISPLAY) { category ->
-                            FilterChip(
+                            FilterOption(
                                 selected = selectedCategory == category,
                                 onClick = {
                                     selectedCategory =
                                         if (selectedCategory == category) ServiceCategory.ALL else category
                                 },
-                                label = { Text(stringResource(category.labelRes)) },
-                            )
-                        }
-
-                        item {
-                            val sortLabelRes =
-                                if (selectedSort == ServiceSort.NAME_ASC) {
-                                    R.string.services_sort_name_asc
-                                } else {
-                                    R.string.services_sort_popularity
-                                }
-                            FilterChip(
-                                selected = selectedSort == ServiceSort.NAME_ASC,
-                                onClick = {
-                                    selectedSort =
-                                        if (selectedSort == ServiceSort.NAME_ASC) {
-                                            ServiceSort.POPULARITY
-                                        } else {
-                                            ServiceSort.NAME_ASC
-                                        }
-                                },
-                                label = { Text(stringResource(sortLabelRes)) },
+                                label = stringResource(category.labelRes),
                             )
                         }
                     }
 
-                    Text(
-                        text = stringResource(R.string.services_count_fmt, filteredServices.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.services_count_fmt, filteredServices.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        val sortLabelRes =
+                            if (selectedSort == ServiceSort.NAME_ASC) {
+                                R.string.services_sort_name_asc
+                            } else {
+                                R.string.services_sort_popularity
+                            }
+                        FilterOption(
+                            selected = selectedSort == ServiceSort.NAME_ASC,
+                            onClick = {
+                                selectedSort =
+                                    if (selectedSort == ServiceSort.NAME_ASC) {
+                                        ServiceSort.POPULARITY
+                                    } else {
+                                        ServiceSort.NAME_ASC
+                                    }
+                            },
+                            label = stringResource(sortLabelRes),
+                        )
+                    }
 
                     LazyColumn(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxWidth().weight(1f),
                     ) {
+                        if (filteredServices.isEmpty() && state.services.isNotEmpty()) {
+                            item {
+                                NoMatchingServices {
+                                    searchQuery = ""
+                                    selectedCategory = ServiceCategory.ALL
+                                    selectedFilter = ServiceFilter.ALL
+                                }
+                            }
+                        }
                         items(filteredServices, key = ServiceUiState::routeId) { service ->
                             ServiceCard(
                                 service = service,
@@ -249,7 +214,7 @@ fun ServicesScreen(
             if (isTwoPane) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     listPane(Modifier.weight(1f))
-                    HorizontalDivider(
+                    VerticalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
@@ -283,87 +248,30 @@ fun ServiceCard(
 ) {
     val selectedFrontendName =
         service.frontends.find { it.id == service.selectedFrontendId }?.name ?: service.selectedFrontendId
-    val initialLetter = service.name.firstOrNull()?.uppercaseChar()?.toString() ?: "S"
-
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-    ) {
+    Panel {
         Row(
             modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
+                Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
+            ServiceMonogram(service.name)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(service.name, style = MaterialTheme.typography.titleSmall)
+                val status = if (service.enabled) R.string.service_status_active else R.string.service_status_disabled
                 Text(
-                    text = initialLetter,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    listOf(selectedFrontendName, stringResource(status)).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color =
+                        if (service.enabled) {
+                            MaterialTheme.colorScheme.routingAccent
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = service.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(top = 2.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                    ) {
-                        Text(
-                            text = selectedFrontendName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
-                    val statusTextRes =
-                        if (service.enabled) R.string.service_status_active else R.string.service_status_disabled
-                    Text(
-                        text = stringResource(statusTextRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                            if (service.enabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outline
-                            },
-                    )
-                }
-            }
-
-            Switch(
-                checked = service.enabled,
-                onCheckedChange = onEnabledChange,
-            )
-
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = stringResource(R.string.action_detail),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
-            )
+            Switch(checked = service.enabled, onCheckedChange = onEnabledChange)
+            RowArrow()
         }
     }
 }

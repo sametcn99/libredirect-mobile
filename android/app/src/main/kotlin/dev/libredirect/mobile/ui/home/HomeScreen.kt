@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package dev.libredirect.mobile.ui.home
 
@@ -10,10 +10,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
@@ -37,27 +43,24 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,7 +70,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -81,6 +83,14 @@ import dev.libredirect.mobile.ui.MainUiState
 import dev.libredirect.mobile.ui.ServiceUiState
 import dev.libredirect.mobile.ui.browser.BrowserTab
 import dev.libredirect.mobile.ui.browser.PrivacyStats
+import dev.libredirect.mobile.ui.browser.routingAccent
+import dev.libredirect.mobile.ui.browser.routingPaused
+import dev.libredirect.mobile.ui.browser.routingSurface
+import dev.libredirect.mobile.ui.components.IconTile
+import dev.libredirect.mobile.ui.components.PageBar
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.PanelDivider
+import dev.libredirect.mobile.ui.components.PreferenceRow
 import dev.libredirect.mobile.ui.services.ServiceCard
 
 private const val TOP_SERVICES_LIMIT = 5
@@ -150,47 +160,21 @@ fun HomeScreen(
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            TopAppBar(
-                navigationIcon = { dev.libredirect.mobile.ui.BrowserBackButton(onBack) },
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(stringResource(R.string.layout_routing), fontWeight = FontWeight.Bold)
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                        ) {
-                            Text(
-                                text = state.appVersionDisplay,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
+            PageBar(stringResource(R.string.layout_routing), onBack) {
+                IconButton(onClick = actions.onRefreshClick, enabled = !state.refreshInProgress) {
+                    if (state.refreshInProgress) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.action_refresh_data))
                     }
-                },
-                actions = {
-                    IconButton(onClick = actions.onRefreshClick, enabled = !state.refreshInProgress) {
-                        if (state.refreshInProgress) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(
-                                Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.action_refresh_data),
-                            )
-                        }
-                    }
-                },
-            )
+                }
+            }
         },
         modifier = modifier.fillMaxSize(),
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier =
                 Modifier
                     .fillMaxSize()
@@ -212,7 +196,6 @@ fun HomeScreen(
                     },
                     onOpenInApp = ::openInAppBrowser,
                     onOpenExternal = ::openInSystemBrowser,
-                    onInspect = { actions.onInspectLinks(linkText) },
                 )
             }
 
@@ -250,6 +233,7 @@ fun HomeScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.home_popular_services_title),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
@@ -279,10 +263,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * The three optional cards above the hero card (update, manifest error,
- * clipboard offer) so [HomeScreen] stays under the complexity budget.
- */
 private fun LazyListScope.homeStatusCards(
     state: MainUiState,
     actions: HomeActions,
@@ -329,22 +309,50 @@ private fun RoutingControls(
 ) {
     var pauseMenu by remember { mutableStateOf(false) }
     val paused = state.routingEnabled && state.pausedUntilEpochMillis > System.currentTimeMillis()
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    val colors = MaterialTheme.colorScheme
+    val status =
+        when {
+            paused -> R.string.home_routing_paused
+            state.routingEnabled -> R.string.home_routing_active
+            else -> R.string.home_routing_disabled
+        }
+    val tint =
+        when {
+            paused -> colors.routingPaused
+            state.routingEnabled -> colors.routingAccent
+            else -> colors.onSurfaceVariant
+        }
+    Panel {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(
-                    if (state.routingEnabled) R.string.home_routing_active else R.string.home_routing_disabled,
-                ),
-            )
+            IconTile(Icons.Default.Security, tint)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(status), style = MaterialTheme.typography.titleMedium, color = tint)
+                Text(
+                    state.appVersionDisplay,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
             Switch(checked = state.routingEnabled, onCheckedChange = actions.onRoutingEnabledChange)
         }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
+        PreferenceRow(
+            icon = Icons.Default.Tune,
+            title = stringResource(R.string.setup_title),
+            modifier = Modifier.clickable(onClick = actions.onOpenSetup),
+        )
         if (state.routingEnabled && !paused) {
+            PanelDivider()
             Box {
-                TextButton(onClick = { pauseMenu = true }) { Text(stringResource(R.string.home_pause_menu)) }
+                PreferenceRow(
+                    icon = Icons.Outlined.PauseCircle,
+                    title = stringResource(R.string.home_pause_menu),
+                    modifier = Modifier.clickable { pauseMenu = true },
+                ) { Icon(Icons.Default.ExpandMore, null) }
                 DropdownMenu(expanded = pauseMenu, onDismissRequest = { pauseMenu = false }) {
                     listOf(
                         R.string.home_pause_15m to FIFTEEN_MINUTES,
@@ -361,7 +369,6 @@ private fun RoutingControls(
             }
         }
     }
-    TextButton(onClick = actions.onOpenSetup) { Text(stringResource(R.string.setup_title)) }
     if (paused) PausedBannerCard(state.pausedUntilEpochMillis, actions.onResumeRouting)
 }
 
@@ -378,13 +385,9 @@ private fun PausedBannerCard(
                 .getTimeFormat(LocalContext.current)
                 .format(java.util.Date(pausedUntilEpochMillis))
         }
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        colors =
-            CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            ),
-        modifier = Modifier.fillMaxWidth(),
+    Panel(
+        modifier = Modifier.padding(top = 10.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
     ) {
         Row(
             modifier =
@@ -420,12 +423,8 @@ private fun QuickLinkCard(
     onLinkTextChange: (String) -> Unit,
     onOpenInApp: () -> Unit,
     onOpenExternal: () -> Unit,
-    onInspect: () -> Unit,
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel {
         Column(
             modifier =
                 Modifier
@@ -457,18 +456,8 @@ private fun QuickLinkCard(
                 maxLines = 4,
                 isError = linkError != null,
                 shape = RoundedCornerShape(14.dp),
-                colors =
-                    OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
-                        unfocusedBorderColor = Color.Transparent,
-                    ),
                 modifier = Modifier.fillMaxWidth(),
             )
-
-            TextButton(onClick = onInspect, enabled = linkText.isNotBlank()) {
-                Text(stringResource(R.string.inspect_title))
-            }
 
             AnimatedVisibility(visible = linkError != null) {
                 linkError?.let {
@@ -480,35 +469,23 @@ private fun QuickLinkCard(
                 }
             }
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
                     onClick = onOpenInApp,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.home_quick_link_open_in_app),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                OutlinedButton(
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.widthIn(min = 138.dp).weight(1f),
+                ) { Text(stringResource(R.string.home_quick_link_open_in_app)) }
+                FilledTonalButton(
                     onClick = onOpenExternal,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_quick_link_open_external),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.widthIn(min = 138.dp).weight(1f),
+                ) { Text(stringResource(R.string.home_quick_link_open_external)) }
             }
         }
     }
@@ -521,10 +498,7 @@ private fun PrivacyStatsCard(
     onReset: () -> Unit,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
-    ElevatedCard(
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel {
         Column(
             modifier =
                 Modifier
@@ -538,6 +512,7 @@ private fun PrivacyStatsCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -560,7 +535,7 @@ private fun PrivacyStatsCard(
 
             // Balanced 2-column grid layout for stats
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 PrivacyStatGridItem(
@@ -576,7 +551,7 @@ private fun PrivacyStatsCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 PrivacyStatGridItem(
@@ -635,11 +610,11 @@ private fun PrivacyStatGridItem(
         shape = RoundedCornerShape(12.dp),
         color =
             if (isHighlight) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                MaterialTheme.colorScheme.routingSurface
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                MaterialTheme.colorScheme.surfaceContainerHigh
             },
-        modifier = modifier,
+        modifier = if (isHighlight) modifier else modifier.fillMaxHeight(),
     ) {
         if (isHighlight) {
             Row(
@@ -648,6 +623,7 @@ private fun PrivacyStatGridItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -689,8 +665,6 @@ private fun PrivacyStatGridItem(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -704,9 +678,11 @@ private fun QuickActionsRow(
     onOpenExceptions: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = 2,
     ) {
         QuickActionItem(
             icon = Icons.Default.Public,
@@ -744,13 +720,14 @@ private fun QuickActionItem(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = modifier.clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        onClick = onClick,
+        modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
                 icon,

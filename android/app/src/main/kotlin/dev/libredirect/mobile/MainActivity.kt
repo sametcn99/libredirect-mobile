@@ -189,7 +189,7 @@ class MainActivity : AppCompatActivity(), BrowserRoleHost {
         when (intent?.action) {
             Intent.ACTION_SEND ->
                 if (intent.type == "text/plain") {
-                    intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.let(mainViewModel::inspectLinks)
+                    intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.let(mainViewModel::setSharedText)
                 }
 
             ShortcutActions.OPEN_NEW_TAB -> {

@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -91,7 +90,6 @@ data class BrowserDestinations(
     val onService: (String) -> Unit,
     val onSettings: () -> Unit,
     val onRouting: () -> Unit,
-    val onInspect: (String) -> Unit,
     val inspect: suspend (String) -> LinkInspection,
     val onCustomize: () -> Unit,
 )
@@ -117,7 +115,6 @@ internal fun BrowserToolbar(
     viewModel: BrowserViewModel,
     onEdit: () -> Unit,
     onSite: () -> Unit,
-    onInspect: (String) -> Unit,
     onShare: () -> Unit,
 ) {
     val tab = state.activeTab ?: return
@@ -146,7 +143,7 @@ internal fun BrowserToolbar(
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.action_forward))
             }
         }
-        ShortcutButton(state, viewModel, onShare) { onInspect(tab.inspectionAddress) }
+        ShortcutButton(state, viewModel, onShare)
         TabAndMenuButtons(state, viewModel)
     }
     Surface(
@@ -170,7 +167,6 @@ internal fun BrowserToolbar(
                     viewModel = viewModel,
                     onEdit = onEdit,
                     onSite = onSite,
-                    onInspect = { onInspect("") },
                     modifier = Modifier.weight(1f),
                 )
                 if (!layout.expanded) actions()
@@ -236,7 +232,6 @@ private fun AddressDisplay(
     viewModel: BrowserViewModel,
     onEdit: () -> Unit,
     onSite: () -> Unit,
-    onInspect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -265,25 +260,22 @@ private fun AddressDisplay(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        when {
-            tab.isStartPage ->
-                IconButton(onClick = onInspect) {
-                    Icon(Icons.Default.Link, stringResource(R.string.inspect_title))
-                }
-            tab.isLoading ->
+        if (!tab.isStartPage) {
+            if (tab.isLoading) {
                 IconButton(onClick = viewModel::stopActiveTab) {
                     Icon(Icons.Default.Close, stringResource(R.string.action_stop))
                 }
-            else ->
+            } else {
                 IconButton(onClick = viewModel::reloadActiveTab) {
                     Icon(Icons.Default.Refresh, stringResource(R.string.action_reload))
                 }
+            }
         }
     }
 }
 
 @Composable
-private fun EngineButton(
+internal fun EngineButton(
     engine: SearchEngine,
     privateTab: Boolean,
     onClick: () -> Unit,
@@ -343,7 +335,6 @@ private fun ShortcutButton(
     state: BrowserUiState,
     viewModel: BrowserViewModel,
     onShare: () -> Unit,
-    onInspect: () -> Unit,
 ) {
     val tab = state.activeTab ?: return
     val shortcut =
@@ -371,10 +362,6 @@ private fun ShortcutButton(
                         if (saved) R.string.browser_action_remove_bookmark else R.string.browser_action_bookmark,
                     ),
                 )
-            }
-        ToolbarShortcut.INSPECT ->
-            IconButton(onClick = onInspect) {
-                Icon(Icons.Default.Link, stringResource(R.string.inspect_title))
             }
         ToolbarShortcut.BACK ->
             IconButton(onClick = { viewModel.goBackActiveTab() }, enabled = tab.hasBackAction) {

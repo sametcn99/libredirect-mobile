@@ -71,13 +71,19 @@ class BrowserSessionTest {
     }
 
     @Test
+    fun retiredInspectShortcutPreservesOtherPreferences() {
+        val layout = Json.decodeFromString<BrowserLayout>("""{"shortcut":"INSPECT","top":true,"expanded":false}""")
+        assertEquals(BrowserLayout(top = true, expanded = false), layout)
+    }
+
+    @Test
     fun browserLayoutSurvivesBackupAndLegacySettingsUseDefaults() {
         val layout =
             BrowserLayout(
                 top = true,
                 expanded = false,
                 gestures = false,
-                shortcut = ToolbarShortcut.INSPECT,
+                shortcut = ToolbarShortcut.SHARE,
                 opening = OpeningScreen.ROUTING,
                 pinned = listOf("https://example.org/"),
             )

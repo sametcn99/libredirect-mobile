@@ -24,24 +24,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -63,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.SearchField
 
 private const val TAB_BOOKMARKS = 0
 private const val TAB_HISTORY = 1
@@ -266,15 +265,17 @@ private fun BookmarksTabContent(
         } else {
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 items(bookmarks, key = BrowserBookmark::id) { bookmark ->
-                    BookmarkItemRow(
-                        bookmark = bookmark,
-                        onOpenUrl = onOpenUrl,
-                        onDelete = onDelete,
+                    SavedLinkRow(
+                        icon = Icons.Filled.Bookmark,
+                        title = bookmark.title,
+                        url = bookmark.url,
+                        onOpen = { onOpenUrl(bookmark.openUrl) },
+                        onDelete = { onDelete(bookmark.id) },
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 }
             }
         }
@@ -358,47 +359,49 @@ private fun BookmarksHeaderActions(
 }
 
 @Composable
-private fun BookmarkItemRow(
-    bookmark: BrowserBookmark,
-    onOpenUrl: (String) -> Unit,
-    onDelete: (String) -> Unit,
+private fun SavedLinkRow(
+    icon: ImageVector,
+    title: String,
+    url: String,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    timestamp: String? = null,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable { onOpenUrl(bookmark.openUrl) }
-                .padding(vertical = 10.dp, horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = bookmark.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = bookmark.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        IconButton(
-            onClick = { onDelete(bookmark.id) },
-            modifier = Modifier.size(32.dp),
+    val colors = MaterialTheme.colorScheme
+    Panel(color = colors.surfaceContainerHigh) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                Icons.Default.Delete,
-                contentDescription = stringResource(R.string.browser_delete_item),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp),
-            )
+            Icon(icon, contentDescription = null, tint = colors.primary)
+            Column(Modifier.weight(1f).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = title.ifBlank { url },
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (title.isNotBlank() && title != url) {
+                    Text(
+                        text = url,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (timestamp != null) {
+                    Text(timestamp, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Default.DeleteOutline,
+                    contentDescription = stringResource(R.string.browser_delete_item),
+                    tint = colors.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -501,35 +504,13 @@ private fun HistoryTabContent(
         )
     } else {
         Column(modifier = Modifier.fillMaxWidth().height(380.dp)) {
-            OutlinedTextField(
+            SearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                singleLine = true,
-                placeholder = { Text(stringResource(R.string.browser_history_search_hint)) },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = stringResource(R.string.action_clear),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                },
-                shape = RoundedCornerShape(14.dp),
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                hint = stringResource(R.string.browser_history_search_hint),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
+
             Row(
                 modifier =
                     Modifier
@@ -557,59 +538,18 @@ private fun HistoryTabContent(
 
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
                 items(filteredHistory, key = BrowserHistoryItem::id) { item ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenUrl(item.url) }
-                                .padding(vertical = 10.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = item.url,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                Text(
-                                    text = formatTimestamp(item.visitedAtEpochMillis),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline,
-                                )
-                            }
-                        }
-
-                        IconButton(
-                            onClick = { onDelete(item.id) },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.browser_delete_item),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    SavedLinkRow(
+                        icon = Icons.Outlined.History,
+                        title = item.title,
+                        url = item.url,
+                        timestamp = formatTimestamp(item.visitedAtEpochMillis),
+                        onOpen = { onOpenUrl(item.url) },
+                        onDelete = { onDelete(item.id) },
+                    )
                 }
             }
         }

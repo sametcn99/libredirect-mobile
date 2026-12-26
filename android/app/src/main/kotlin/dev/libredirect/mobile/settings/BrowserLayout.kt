@@ -1,10 +1,21 @@
 package dev.libredirect.mobile.settings
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 enum class OpeningScreen { RESUME, NEW_TAB, ROUTING }
 
-enum class ToolbarShortcut { NEW_TAB, HOME, SHARE, BOOKMARK, INSPECT, BACK }
+@OptIn(ExperimentalSerializationApi::class)
+enum class ToolbarShortcut {
+    // Preserve the rest of saved layouts and backups with the retired shortcut.
+    @JsonNames("INSPECT")
+    NEW_TAB,
+    HOME,
+    SHARE,
+    BOOKMARK,
+    BACK,
+}
 
 @Serializable
 data class BrowserLayout(

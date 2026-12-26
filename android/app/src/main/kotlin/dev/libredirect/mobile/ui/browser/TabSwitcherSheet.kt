@@ -245,6 +245,8 @@ private fun TrayHeader(
         val requester = remember { FocusRequester() }
         OutlinedTextField(
             value = query,
+            shape = RoundedCornerShape(16.dp),
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             onValueChange = onQuery,
             singleLine = true,
             label = { Text(stringResource(R.string.tray_search)) },

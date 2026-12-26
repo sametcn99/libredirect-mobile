@@ -4,34 +4,48 @@ package dev.libredirect.mobile.ui.home
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -45,17 +59,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.libredirect.mobile.R
-import dev.libredirect.mobile.redirect.HostStatus
 import dev.libredirect.mobile.redirect.SetupCheck
-import dev.libredirect.mobile.redirect.SupportedService
 import dev.libredirect.mobile.redirect.WebLinkSettings
 import dev.libredirect.mobile.redirect.WebLinkState
 import dev.libredirect.mobile.redirect.supportedServices
+import dev.libredirect.mobile.ui.browser.routingAccent
+import dev.libredirect.mobile.ui.browser.routingPaused
+import dev.libredirect.mobile.ui.browser.routingSurface
+import dev.libredirect.mobile.ui.components.IconTile
+import dev.libredirect.mobile.ui.components.PageBar
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.PanelDivider
+import dev.libredirect.mobile.ui.components.PreferenceRow
 import dev.libredirect.mobile.ui.services.ServiceCategory
 import dev.libredirect.mobile.ui.settings.BrowserRoleHost
 
@@ -76,184 +97,189 @@ internal fun RoutingSetupScreen(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf(ServiceCategory.ALL) }
+    val services = remember(query, category) { matchingServices(query, category) }
+
+    if (showHelp) SetupHelp { showHelp = false }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.setup_title)) },
-                navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
-            )
-        },
-    ) { padding ->
-        var query by rememberSaveable { mutableStateOf("") }
-        var category by rememberSaveable { mutableStateOf(ServiceCategory.ALL) }
-        val services = remember(query, category) { matchingServices(query, category) }
-        LazyColumn(
-            modifier = Modifier.padding(padding).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SupportedLinks(state) { enabled ->
-                        if (!WebLinkSettings.setSupportedOnly(context, enabled)) context.showSettingsError()
-                        state = WebLinkSettings.read(context)
-                    }
-                    HorizontalDivider()
-                    Text(
-                        stringResource(R.string.setup_target, browserLabel),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(stringResource(R.string.setup_target_help))
-                    TextButton(onClick = onBrowserClick) { Text(stringResource(R.string.setup_change_target)) }
-                    HorizontalDivider()
-                    DefaultBrowserSetup(state)
-                    HorizontalDivider()
+            PageBar(stringResource(R.string.setup_title), onBack) {
+                IconButton(onClick = { showHelp = true }) {
+                    Icon(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.setup_help))
                 }
             }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             item {
-                ServiceFilters(query, { query = it }, category, { category = it })
-                Text(stringResource(R.string.services_count_fmt, services.size))
+                SupportedLinks(state)
+            }
+            item {
+                BrowserPreferences(state, browserLabel, onBrowserClick) { enabled ->
+                    if (!WebLinkSettings.setSupportedOnly(context, enabled)) context.showSettingsError()
+                    state = WebLinkSettings.read(context)
+                }
+            }
+            if (!state.supportedOnly) item { DefaultBrowserTest() }
+            item {
+                ServiceFilters(services.size, query, { query = it }, category, { category = it })
+            }
+            if (services.isEmpty()) {
+                item {
+                    NoMatchingServices {
+                        query = ""
+                        category = ServiceCategory.ALL
+                    }
+                }
             }
             items(services, key = { it.id }) { service -> ServiceHosts(service, state) }
         }
     }
 }
 
-internal fun matchingServices(
-    query: String,
-    category: ServiceCategory,
-): List<SupportedService> {
-    val term = query.trim()
-    return supportedServices.filter { service ->
-        val matchesCategory = category == ServiceCategory.ALL || ServiceCategory.of(service.id) == category
-        val matchesSearch =
-            service.title.contains(term, ignoreCase = true) ||
-                service.hosts.any { it.contains(term, ignoreCase = true) }
-        matchesCategory && matchesSearch
-    }
-}
-
 @Composable
-private fun ServiceFilters(
-    query: String,
-    onQuery: (String) -> Unit,
-    category: ServiceCategory,
-    onCategory: (ServiceCategory) -> Unit,
-) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQuery,
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        label = { Text(stringResource(R.string.setup_search)) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQuery("") }) {
-                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
+private fun SupportedLinks(state: WebLinkState) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val hosts = remember { supportedServices.flatMap { it.hosts }.distinct() }
+    val active = remember(state) { hosts.count(state::active) }
+    val accent =
+        when {
+            state.allowed == false -> colors.routingPaused
+            active > 0 -> colors.routingAccent
+            else -> colors.primary
+        }
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surfaceContainer,
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Icons.Default.Link, accent)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.setup_supported),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (modern) {
+                        val status =
+                            when (state.allowed) {
+                                true -> stringResource(R.string.setup_active_addresses, active, hosts.size)
+                                false -> stringResource(R.string.setup_disallowed)
+                                null -> stringResource(R.string.setup_unknown)
+                            }
+                        Text(status, color = accent, style = MaterialTheme.typography.labelLarge)
+                    }
                 }
             }
-        },
-    )
-    val categories = remember { supportedServices.map { ServiceCategory.of(it.id) }.toSet() + ServiceCategory.ALL }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(ServiceCategory.entries.filter { it in categories }) { option ->
-            FilterChip(
-                selected = category == option,
-                onClick = { onCategory(if (category == option) ServiceCategory.ALL else option) },
-                label = { Text(stringResource(option.labelRes)) },
-            )
+            val help =
+                when {
+                    !modern -> R.string.setup_legacy
+                    state.allowed == false -> R.string.setup_disabled_help
+                    else -> R.string.setup_supported_help
+                }
+            SetupDescription(stringResource(help))
+            Button(
+                onClick = { if (!WebLinkSettings.openSettings(context)) context.showSettingsError() },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp),
+            ) {
+                Text(stringResource(R.string.setup_manage), Modifier.weight(1f, fill = false))
+                Icon(
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 10.dp).size(18.dp),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun SupportedLinks(
+private fun BrowserPreferences(
     state: WebLinkState,
+    browserLabel: String,
+    onBrowserClick: () -> Unit,
     onModeChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
-    val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    Text(stringResource(R.string.setup_supported), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(if (modern) R.string.setup_supported_help else R.string.setup_legacy))
-    Row(
-        modifier =
-            Modifier.fillMaxWidth().toggleable(
-                value = state.supportedOnly,
-                enabled = !state.defaultBrowser || state.supportedOnly,
-                role = Role.Switch,
-                onValueChange = onModeChange,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.setup_only), Modifier.weight(1f))
-        Switch(
-            checked = state.supportedOnly,
-            onCheckedChange = null,
-            enabled = !state.defaultBrowser || state.supportedOnly,
-        )
-    }
-    Text(
-        stringResource(if (state.defaultBrowser) R.string.setup_switch_default else R.string.setup_only_help),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    if (modern) {
-        val status =
-            when (state.allowed) {
-                true -> R.string.setup_allowed
-                false -> R.string.setup_disallowed
-                null -> R.string.setup_unknown
+    val enabled = !state.defaultBrowser || state.supportedOnly
+    val external = Icons.AutoMirrored.Filled.OpenInNew
+    Panel {
+        PreferenceRow(
+            icon = Icons.Outlined.Tune,
+            title = stringResource(R.string.setup_only),
+            subtitle = stringResource(if (enabled) R.string.setup_only_summary else R.string.setup_switch_default),
+            modifier = Modifier.toggleable(state.supportedOnly, enabled, Role.Switch, onModeChange),
+        ) {
+            Switch(checked = state.supportedOnly, onCheckedChange = null, enabled = enabled)
+        }
+        PanelDivider()
+        PreferenceRow(
+            icon = Icons.Outlined.Language,
+            title = stringResource(R.string.setup_target),
+            subtitle = browserLabel,
+            modifier =
+                Modifier.clickable(
+                    onClickLabel = stringResource(R.string.setup_change_target),
+                    onClick = onBrowserClick,
+                ),
+        ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
+        PanelDivider()
+        val subtitle =
+            when {
+                state.supportedOnly -> R.string.setup_role_disabled
+                state.defaultBrowser -> R.string.setup_default_active
+                else -> R.string.setup_default_inactive
             }
-        Text(stringResource(status), color = MaterialTheme.colorScheme.primary)
+        PreferenceRow(
+            icon = Icons.Outlined.Public,
+            title = stringResource(R.string.setup_role),
+            subtitle = stringResource(subtitle),
+            modifier =
+                Modifier.clickable(
+                    enabled = !state.supportedOnly,
+                    onClickLabel = stringResource(R.string.setup_request_role),
+                ) { context.chooseDefaultBrowser(state) },
+        ) {
+            if (!state.supportedOnly) Icon(external, contentDescription = null, Modifier.size(20.dp))
+        }
+        if (!state.supportedOnly) {
+            PanelDivider()
+            PreferenceRow(
+                icon = Icons.Outlined.Apps,
+                title = stringResource(R.string.setup_defaults),
+                modifier =
+                    Modifier.clickable(onClickLabel = stringResource(R.string.setup_open_defaults)) {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_SETTINGS)) }
+                            .onFailure { context.showSettingsError() }
+                    },
+            ) { Icon(external, contentDescription = null, Modifier.size(20.dp)) }
+        }
     }
-    TextButton(onClick = {
-        if (!WebLinkSettings.openSettings(context)) context.showSettingsError()
-    }) { Text(stringResource(R.string.setup_manage)) }
-    Text(stringResource(R.string.setup_defaults_help), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
-private fun ServiceHosts(
-    service: SupportedService,
-    state: WebLinkState,
-) {
-    val context = LocalContext.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val active = service.hosts.count(state::active)
-    val label =
-        if (state.allowed == null) {
-            service.title
-        } else {
-            stringResource(R.string.setup_count, service.title, active, service.hosts.size)
-        }
-    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-        Text(label, Modifier.weight(1f))
-        Text(stringResource(if (expanded) R.string.setup_hide_hosts else R.string.setup_show_hosts))
-    }
-    if (expanded) {
-        Text(stringResource(R.string.setup_probe_hint), style = MaterialTheme.typography.bodySmall)
-        service.hosts.forEach { host ->
-            val status =
-                when (state.domains[host]) {
-                    HostStatus.SELECTED -> R.string.setup_selected
-                    HostStatus.VERIFIED -> R.string.setup_verified
-                    HostStatus.UNSELECTED -> R.string.setup_unselected
-                    else -> R.string.setup_unknown
-                }
-            TextButton(onClick = { context.checkDomain(host) }, modifier = Modifier.fillMaxWidth()) {
-                Text(host, Modifier.weight(1f))
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Text(stringResource(status))
-            }
-        }
-    }
+private fun SetupDescription(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-// Resolve an unscoped intent. Setting a package or an explicit component would bypass the user's
-// choice. Unlike the end-to-end example below, this never sends a request to a third-party site.
-private fun Context.checkDomain(host: String) {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://$host/")).addCategory(Intent.CATEGORY_BROWSABLE)
-    val target = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-    val result =
-        if (target?.activityInfo?.packageName == packageName) R.string.setup_probe_self else R.string.setup_probe_other
-    Toast.makeText(this, getString(result, host), Toast.LENGTH_LONG).show()
+private fun Context.chooseDefaultBrowser(state: WebLinkState) {
+    if (!state.defaultBrowser && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && this is BrowserRoleHost) {
+        requestBrowserRole()
+    } else {
+        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+            .onFailure { showSettingsError() }
+    }
 }
 
 private fun Context.showSettingsError() {
@@ -261,55 +287,94 @@ private fun Context.showSettingsError() {
 }
 
 @Composable
-private fun DefaultBrowserSetup(state: WebLinkState) {
-    val context = LocalContext.current
-    Text(stringResource(R.string.setup_role), style = MaterialTheme.typography.titleMedium)
-    if (state.supportedOnly) {
-        Text(stringResource(R.string.setup_role_disabled))
-        return
-    }
-    Text(stringResource(if (state.defaultBrowser) R.string.setup_default_active else R.string.setup_default_inactive))
-    TextButton(onClick = {
-        if (!state.defaultBrowser && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && context is BrowserRoleHost) {
-            context.requestBrowserRole()
-        } else {
-            runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
-                .onFailure { context.showSettingsError() }
-        }
-    }) { Text(stringResource(R.string.setup_request_role)) }
-    Text(stringResource(R.string.setup_defaults), style = MaterialTheme.typography.titleMedium)
-    TextButton(onClick = {
-        runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_SETTINGS)) }
-            .onFailure { context.showSettingsError() }
-    }) { Text(stringResource(R.string.setup_open_defaults)) }
-    DefaultBrowserTest()
+private fun SetupHelp(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.setup_help)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                listOf(
+                    R.string.setup_only to R.string.setup_only_help,
+                    R.string.setup_target to R.string.setup_target_help,
+                    R.string.setup_defaults to R.string.setup_defaults_help,
+                ).forEach { (title, help) ->
+                    Text(
+                        stringResource(title),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    )
+                    SetupDescription(stringResource(help))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        },
+    )
 }
 
 @Composable
 private fun DefaultBrowserTest() {
     val context = LocalContext.current
     val stage by SetupCheck.stage.collectAsState()
-    TextButton(onClick = {
-        SetupCheck.start()
-        val opened =
-            runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SetupCheck.SAMPLE_URL)))
-            }.isSuccess
-        if (!opened) SetupCheck.record(SetupCheck.SAMPLE_URL, SetupCheck.Stage.FAILED)
-    }) { Text(stringResource(R.string.setup_try_link)) }
-    if (stage == SetupCheck.Stage.IDLE) return
-    Text(stringResource(R.string.setup_result), style = MaterialTheme.typography.titleMedium)
-    if (stage >= SetupCheck.Stage.RECEIVED && stage != SetupCheck.Stage.FAILED) {
-        Text(stringResource(R.string.setup_received))
+    FilledTonalButton(
+        onClick = {
+            SetupCheck.start()
+            val opened =
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SetupCheck.SAMPLE_URL)))
+                }.isSuccess
+            if (!opened) SetupCheck.record(SetupCheck.SAMPLE_URL, SetupCheck.Stage.FAILED)
+        },
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(Icons.Outlined.Science, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.setup_try_link), Modifier.padding(start = 10.dp))
     }
-    if (stage >= SetupCheck.Stage.RESOLVED && stage != SetupCheck.Stage.FAILED) {
-        Text(stringResource(R.string.setup_resolved))
+    if (stage != SetupCheck.Stage.IDLE) TestResult(stage)
+}
+
+@Composable
+private fun TestResult(stage: SetupCheck.Stage) {
+    val colors = MaterialTheme.colorScheme
+    val failed = stage == SetupCheck.Stage.FAILED
+    val delivered = stage == SetupCheck.Stage.DELIVERED
+    val background =
+        when {
+            failed -> colors.errorContainer
+            delivered -> colors.routingSurface
+            else -> colors.surfaceContainerHigh
+        }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = background,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.setup_result), style = MaterialTheme.typography.titleMedium)
+            if (stage >= SetupCheck.Stage.RECEIVED && !failed) ResultStep(R.string.setup_received)
+            if (stage >= SetupCheck.Stage.RESOLVED && !failed) ResultStep(R.string.setup_resolved)
+            when (stage) {
+                SetupCheck.Stage.WAITING -> SetupDescription(stringResource(R.string.setup_waiting))
+                SetupCheck.Stage.CHOOSER -> SetupDescription(stringResource(R.string.setup_chooser))
+                SetupCheck.Stage.DELIVERED -> ResultStep(R.string.setup_delivered)
+                SetupCheck.Stage.FAILED -> ResultStep(R.string.setup_failed, failed = true)
+                else -> Unit
+            }
+        }
     }
-    when (stage) {
-        SetupCheck.Stage.WAITING -> Text(stringResource(R.string.setup_waiting))
-        SetupCheck.Stage.CHOOSER -> Text(stringResource(R.string.setup_chooser))
-        SetupCheck.Stage.DELIVERED -> Text(stringResource(R.string.setup_delivered))
-        SetupCheck.Stage.FAILED -> Text(stringResource(R.string.setup_failed))
-        else -> Unit
+}
+
+@Composable
+private fun ResultStep(label: Int, failed: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(
+            if (failed) Icons.Outlined.ErrorOutline else Icons.Filled.CheckCircle,
+            contentDescription = null,
+            tint = if (failed) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.routingAccent,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
     }
 }

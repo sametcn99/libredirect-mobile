@@ -99,6 +99,7 @@ data class ServiceUiState(
     val selectedFrontendId: String,
     // Route ids in "ask every time" mode; carried in for the three-state UI (2.4).
     val askModeRoutes: Set<String> = emptySet(),
+    val hosts: List<String> = listOfNotNull(sampleHost),
 ) {
     // The three-state routing mode this service is in (2.4).
     val routeMode: RouteMode

@@ -119,12 +119,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * [dev.libredirect.mobile.MainActivity]; consumed by AppNavHost once it
      * has navigated).
      */
-    private val _inspectionText = MutableStateFlow("")
-    val inspectionText = _inspectionText.asStateFlow()
+    private val _sharedText = MutableStateFlow<String?>(null)
+    val sharedText = _sharedText.asStateFlow()
 
-    fun inspectLinks(text: String) {
-        _inspectionText.value = text
-        onShortcutRoute(ROUTE_INSPECT_LINK)
+    fun setSharedText(text: String?) {
+        _sharedText.value = text
     }
 
     private val _shortcutRoute = MutableStateFlow<String?>(null)
@@ -911,6 +910,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ServiceUiState(
                 routeId = route.id,
                 sampleHost = route.hosts.firstOrNull(),
+                hosts = route.hosts,
                 name = route.name,
                 enabled = settings.isRouteEnabled(route.id),
                 frontends =

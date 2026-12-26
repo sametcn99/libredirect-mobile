@@ -114,6 +114,25 @@ class BrowserNavigationTest {
     }
 
     @Test
+    fun bareAddressUsesTheExistingRoutingPipelineInsteadOfTheSearchEngine() {
+        val model = newTab()
+        compose.runOnIdle {
+            val tab = model.uiState.value.activeTabId
+            try {
+                model.navigateActiveTab("x.com")
+                val active = requireNotNull(model.uiState.value.activeTab)
+                assertEquals("https://x.com", active.routeSourceUrl ?: active.url)
+                assertTrue(model.goBackActiveTab())
+                model.submitAddress(AddressInput("x.com", AddressKind.SEARCH))
+                val state = model.uiState.value
+                assertEquals(state.searchEngine.buildSearchUrl("x.com"), state.activeTab?.url)
+            } finally {
+                model.closeTab(tab)
+            }
+        }
+    }
+
+    @Test
     fun incomingRedirectIsDeduplicatedAndOriginalIsOneTimeOnly() {
         val model = newTab()
         val local = model.uiState.value.activeTabId

@@ -59,13 +59,16 @@ suspend fun inspectLink(
                 }
             RoutingTrace(input, RoutingOutcome.PASSTHROUGH, cleaned, reason = reason)
         }
+    // Passthrough decisions can clean tracking parameters without recording them in the routing trace.
+    val before = QueryString.names(UrlParser.parse(prepared.urlBeforeQueryCleanup)?.rawQuery)
+    val after = QueryString.names(UrlParser.parse(cleaned)?.rawQuery)
     return LinkInspection(
         original = input,
         cleaned = cleaned,
         trace =
             trace.copy(
                 unwrappedLayers = prepared.unwrappedLayers,
-                strippedParams = trace.strippedParams + prepared.strippedQueryParams,
+                strippedParams = maxOf(before.size - after.size, trace.strippedParams + prepared.strippedQueryParams),
             ),
         targetPackage =
             settings.linkPolicies.targetPackage(
@@ -74,7 +77,6 @@ suspend fun inspectLink(
                 settings.selectedBrowserPackage,
             ),
         fallback = settings.linkPolicies.fallback(trace),
-        removedParameters = QueryString.names(UrlParser.parse(prepared.urlBeforeQueryCleanup)?.rawQuery)
-            .distinct().minus(QueryString.names(UrlParser.parse(cleaned)?.rawQuery).toSet()),
+        removedParameters = before.distinct().minus(after.toSet()),
     )
 }

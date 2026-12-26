@@ -20,15 +20,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShortText
 import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -36,10 +40,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -61,9 +63,15 @@ import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.settings.BackupOptions
 import dev.libredirect.mobile.settings.CustomTrackingParam
+import dev.libredirect.mobile.settings.RoutingPreset
 import dev.libredirect.mobile.settings.SettingsBackupCodec
 import dev.libredirect.mobile.settings.TabAutoClose
 import dev.libredirect.mobile.ui.MainUiState
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.PanelDivider
+import dev.libredirect.mobile.ui.components.PreferenceRow
+import dev.libredirect.mobile.ui.components.RowArrow
+import dev.libredirect.mobile.ui.components.ToggleRow
 import java.text.DateFormat
 import java.util.Date
 
@@ -79,7 +87,7 @@ fun SettingsExtrasSection(
     actions: SettingsActions,
     query: String = "",
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val context = LocalContext.current
 
         fun matches(vararg labels: Int): Boolean =
@@ -97,52 +105,58 @@ fun SettingsExtrasSection(
         ) {
             SectionTitle(stringResource(R.string.settings_section_privacy))
 
-            SettingsToggleItem(
-                icon = Icons.Default.Shield,
-                title = stringResource(R.string.settings_unwrap_wrappers),
-                subtitle = stringResource(R.string.settings_unwrap_wrappers_desc),
-                checked = state.unwrapWrappersEnabled,
-                onCheckedChange = actions.onUnwrapWrappersChange,
-            )
-
-            SettingsToggleItem(
-                icon = Icons.AutoMirrored.Filled.ShortText,
-                title = stringResource(R.string.settings_short_links),
-                subtitle = stringResource(R.string.settings_short_links_desc),
-                checked = state.shortLinkResolveEnabled,
-                onCheckedChange = actions.onShortLinkResolveChange,
-            )
-
-            SettingsToggleItem(
-                icon = Icons.Default.CleaningServices,
-                title = stringResource(R.string.settings_strip_query_params),
-                subtitle = stringResource(R.string.settings_strip_query_params_desc),
-                checked = state.queryParamStripEnabled,
-                onCheckedChange = actions.onQueryParamStripChange,
-            )
+            Panel {
+                ToggleRow(
+                    icon = Icons.Default.Shield,
+                    title = stringResource(R.string.settings_unwrap_wrappers),
+                    subtitle = stringResource(R.string.settings_unwrap_wrappers_desc),
+                    checked = state.unwrapWrappersEnabled,
+                    onCheckedChange = actions.onUnwrapWrappersChange,
+                )
+                PanelDivider()
+                ToggleRow(
+                    icon = Icons.AutoMirrored.Filled.ShortText,
+                    title = stringResource(R.string.settings_short_links),
+                    subtitle = stringResource(R.string.settings_short_links_desc),
+                    checked = state.shortLinkResolveEnabled,
+                    onCheckedChange = actions.onShortLinkResolveChange,
+                )
+                PanelDivider()
+                ToggleRow(
+                    icon = Icons.Default.CleaningServices,
+                    title = stringResource(R.string.settings_strip_query_params),
+                    subtitle = stringResource(R.string.settings_strip_query_params_desc),
+                    checked = state.queryParamStripEnabled,
+                    onCheckedChange = actions.onQueryParamStripChange,
+                )
+            }
 
             RoutingPresetPicker(actions.onRoutingPreset)
             TrackingParamsCard(state = state, onChange = actions.onCustomTrackingParamsChange)
             HostLinkPolicyEditor(state.linkPolicies.hosts, actions.onHostLinkPolicyChange)
 
-            SettingsToggleItem(
-                icon = Icons.Default.Block,
-                title = stringResource(R.string.settings_content_blocking),
-                subtitle = stringResource(R.string.settings_content_blocking_desc),
-                checked = state.contentBlockerEnabled,
-                onCheckedChange = actions.onContentBlockerChange,
-            )
+            Panel {
+                ToggleRow(
+                    icon = Icons.Default.Block,
+                    title = stringResource(R.string.settings_content_blocking),
+                    subtitle = stringResource(R.string.settings_content_blocking_desc),
+                    checked = state.contentBlockerEnabled,
+                    onCheckedChange = actions.onContentBlockerChange,
+                )
+            }
             if (state.contentBlockerEnabled) {
                 BlocklistCard(state = state, actions = actions)
             }
 
-            SettingsToggleItem(
-                icon = Icons.Default.Autorenew,
-                title = stringResource(R.string.settings_auto_failover),
-                subtitle = stringResource(R.string.settings_auto_failover_desc),
-                checked = state.autoFailoverEnabled,
-                onCheckedChange = actions.onAutoFailoverChange,
-            )
+            Panel {
+                ToggleRow(
+                    icon = Icons.Default.Autorenew,
+                    title = stringResource(R.string.settings_auto_failover),
+                    subtitle = stringResource(R.string.settings_auto_failover_desc),
+                    checked = state.autoFailoverEnabled,
+                    onCheckedChange = actions.onAutoFailoverChange,
+                )
+            }
 
             LatencyMeasureCard(state = state, actions = actions)
         }
@@ -178,26 +192,33 @@ fun SettingsExtrasSection(
 }
 
 @Composable
-private fun RoutingPresetPicker(onSelect: (dev.libredirect.mobile.settings.RoutingPreset) -> Unit) {
-    var candidate by remember { mutableStateOf<dev.libredirect.mobile.settings.RoutingPreset?>(null) }
+private fun RoutingPresetPicker(onSelect: (RoutingPreset) -> Unit) {
+    var candidate by remember { mutableStateOf<RoutingPreset?>(null) }
     val choices =
         mapOf(
-            dev.libredirect.mobile.settings.RoutingPreset.BALANCED to R.string.routing_preset_balanced,
-            dev.libredirect.mobile.settings.RoutingPreset.STRICT to R.string.routing_preset_strict,
-            dev.libredirect.mobile.settings.RoutingPreset.CLEAN_ONLY to R.string.routing_preset_clean,
+            RoutingPreset.BALANCED to R.string.routing_preset_balanced,
+            RoutingPreset.STRICT to R.string.routing_preset_strict,
+            RoutingPreset.CLEAN_ONLY to R.string.routing_preset_clean,
         )
-    Column {
-        Text(stringResource(R.string.routing_preset_title), style = MaterialTheme.typography.titleSmall)
+    SectionTitle(stringResource(R.string.routing_preset_title))
+    Panel {
         choices.forEach { (preset, label) ->
-            TextButton(onClick = { candidate = preset }) { Text(stringResource(label)) }
+            val icon =
+                when (preset) {
+                    RoutingPreset.BALANCED -> Icons.Default.Balance
+                    RoutingPreset.STRICT -> Icons.Default.Shield
+                    RoutingPreset.CLEAN_ONLY -> Icons.Default.CleaningServices
+                }
+            if (preset != RoutingPreset.BALANCED) PanelDivider()
+            PreferenceRow(icon, stringResource(label), Modifier.clickable { candidate = preset })
         }
     }
     candidate?.let { preset ->
         val description =
             when (preset) {
-                dev.libredirect.mobile.settings.RoutingPreset.BALANCED -> R.string.routing_preset_balanced_description
-                dev.libredirect.mobile.settings.RoutingPreset.STRICT -> R.string.routing_preset_strict_description
-                dev.libredirect.mobile.settings.RoutingPreset.CLEAN_ONLY -> R.string.routing_preset_clean_description
+                RoutingPreset.BALANCED -> R.string.routing_preset_balanced_description
+                RoutingPreset.STRICT -> R.string.routing_preset_strict_description
+                RoutingPreset.CLEAN_ONLY -> R.string.routing_preset_clean_description
             }
         AlertDialog(
             onDismissRequest = { candidate = null },
@@ -225,7 +246,7 @@ private fun TrackingParamsCard(
     onChange: (List<CustomTrackingParam>) -> Unit,
 ) {
     var isVisible by rememberSaveable { mutableStateOf(false) }
-    ElevatedCardItem(
+    SettingsActionPanel(
         icon = Icons.Default.PrivacyTip,
         title = stringResource(R.string.settings_custom_tracking),
         subtitle = stringResource(R.string.settings_custom_tracking_desc_fmt, state.customTrackingParams.size),
@@ -246,14 +267,14 @@ private fun BlocklistCard(
     state: MainUiState,
     actions: SettingsActions,
 ) {
-    ElevatedCardItem(
-        icon = Icons.Default.Save,
+    SettingsActionPanel(
+        icon = Icons.Default.Refresh,
         title = stringResource(R.string.settings_blocker_update_now),
         subtitle =
             if (state.refreshInProgress) {
                 stringResource(R.string.settings_db_updating)
             } else {
-                state.lastRefreshMessage ?: stringResource(R.string.settings_blocker_update_now)
+                state.lastRefreshMessage
             },
         onClick = { if (!state.refreshInProgress) actions.onUpdateBlocklist() },
     )
@@ -265,10 +286,7 @@ private fun LatencyMeasureCard(
     state: MainUiState,
     actions: SettingsActions,
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel {
         Column(
             modifier =
                 Modifier
@@ -371,33 +389,38 @@ private fun BrowserExtrasCards(
     state: MainUiState,
     actions: SettingsActions,
 ) {
-    SettingsChoice(
-        title = stringResource(R.string.settings_history_limit),
-        choices =
-            (historyLimitOptions + state.historyLimit).distinct().sorted().associateWith { limit ->
-                if (limit == 0) {
-                    stringResource(
-                        R.string.history_limit_off,
-                    )
-                } else {
-                    stringResource(R.string.history_limit_fmt, limit)
-                }
-            },
-        selected = state.historyLimit,
-        onSelect = actions.onHistoryLimitChange,
-    )
-    SettingsChoice(
-        title = stringResource(R.string.settings_auto_close_tabs),
-        choices =
-            mapOf(
-                TabAutoClose.NEVER to stringResource(R.string.tab_auto_close_never),
-                TabAutoClose.ONE_DAY to stringResource(R.string.tab_auto_close_1d),
-                TabAutoClose.ONE_WEEK to stringResource(R.string.tab_auto_close_1w),
-                TabAutoClose.ONE_MONTH to stringResource(R.string.tab_auto_close_1m),
-            ),
-        selected = state.autoCloseTabs,
-        onSelect = actions.onAutoCloseTabsChange,
-    )
+    Panel {
+        SettingsChoice(
+            title = stringResource(R.string.settings_history_limit),
+            choices =
+                (historyLimitOptions + state.historyLimit).distinct().sorted().associateWith { limit ->
+                    if (limit == 0) {
+                        stringResource(
+                            R.string.history_limit_off,
+                        )
+                    } else {
+                        stringResource(R.string.history_limit_fmt, limit)
+                    }
+                },
+            icon = Icons.Default.History,
+            selected = state.historyLimit,
+            onSelect = actions.onHistoryLimitChange,
+        )
+        PanelDivider()
+        SettingsChoice(
+            icon = Icons.Default.Timer,
+            title = stringResource(R.string.settings_auto_close_tabs),
+            choices =
+                mapOf(
+                    TabAutoClose.NEVER to stringResource(R.string.tab_auto_close_never),
+                    TabAutoClose.ONE_DAY to stringResource(R.string.tab_auto_close_1d),
+                    TabAutoClose.ONE_WEEK to stringResource(R.string.tab_auto_close_1w),
+                    TabAutoClose.ONE_MONTH to stringResource(R.string.tab_auto_close_1m),
+                ),
+            selected = state.autoCloseTabs,
+            onSelect = actions.onAutoCloseTabsChange,
+        )
+    }
 
     Text(
         stringResource(R.string.private_download_policy),
@@ -414,29 +437,31 @@ private fun DownloadSettingsCards(
 ) {
     SectionTitle(stringResource(R.string.settings_section_downloads))
 
-    SettingsToggleItem(
-        icon = Icons.Default.Download,
-        title = stringResource(R.string.settings_ask_before_download),
-        subtitle = stringResource(R.string.settings_ask_before_download_desc),
-        checked = state.askBeforeDownload,
-        onCheckedChange = actions.onAskBeforeDownloadChange,
-    )
-
-    SettingsToggleItem(
-        icon = Icons.Default.Wifi,
-        title = stringResource(R.string.settings_download_wifi_only),
-        subtitle = stringResource(R.string.settings_download_wifi_only_desc),
-        checked = state.downloadWifiOnly,
-        onCheckedChange = actions.onDownloadWifiOnlyChange,
-    )
-
-    SettingsToggleItem(
-        icon = Icons.Default.PrivacyTip,
-        title = stringResource(R.string.settings_clear_incognito_downloads),
-        subtitle = stringResource(R.string.settings_clear_incognito_downloads_desc),
-        checked = state.clearIncognitoDownloads,
-        onCheckedChange = actions.onClearIncognitoDownloadsChange,
-    )
+    Panel {
+        ToggleRow(
+            icon = Icons.Default.Download,
+            title = stringResource(R.string.settings_ask_before_download),
+            subtitle = stringResource(R.string.settings_ask_before_download_desc),
+            checked = state.askBeforeDownload,
+            onCheckedChange = actions.onAskBeforeDownloadChange,
+        )
+        PanelDivider()
+        ToggleRow(
+            icon = Icons.Default.Wifi,
+            title = stringResource(R.string.settings_download_wifi_only),
+            subtitle = stringResource(R.string.settings_download_wifi_only_desc),
+            checked = state.downloadWifiOnly,
+            onCheckedChange = actions.onDownloadWifiOnlyChange,
+        )
+        PanelDivider()
+        ToggleRow(
+            icon = Icons.Default.PrivacyTip,
+            title = stringResource(R.string.settings_clear_incognito_downloads),
+            subtitle = stringResource(R.string.settings_clear_incognito_downloads_desc),
+            checked = state.clearIncognitoDownloads,
+            onCheckedChange = actions.onClearIncognitoDownloadsChange,
+        )
+    }
 }
 
 /** 5.1: SAF export/import of the single settings backup file. */
@@ -455,7 +480,7 @@ private fun BackupCard(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { actions.onImportSettings(it) }
         }
-    ElevatedCardItem(
+    SettingsActionPanel(
         icon = Icons.Default.Save,
         title = stringResource(R.string.settings_backup),
         subtitle = stringResource(R.string.settings_backup_desc_fmt),
@@ -614,7 +639,7 @@ private fun WhatsNewCard(
 ) {
     state.updateAvailable?.let { update ->
         var showDialog by rememberSaveable { mutableStateOf(false) }
-        ElevatedCardItem(
+        SettingsActionPanel(
             icon = Icons.Default.Autorenew,
             title = stringResource(R.string.settings_whats_new_title, update.versionName),
             subtitle = update.releaseNotes.firstOrNull() ?: update.releaseUrl,
@@ -656,7 +681,7 @@ private fun WhatsNewCard(
 
 @Composable
 private fun DiagnosticsEntryCard(actions: SettingsActions) {
-    ElevatedCardItem(
+    SettingsActionPanel(
         icon = Icons.Default.GraphicEq,
         title = stringResource(R.string.settings_diagnostics),
         subtitle = stringResource(R.string.settings_diagnostics_desc),
@@ -688,12 +713,14 @@ private fun TrackingParamsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
+                    shape = RoundedCornerShape(14.dp),
                     value = hostInput,
                     onValueChange = { hostInput = it },
                     label = { Text(stringResource(R.string.tracking_params_hint_host)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
+                    shape = RoundedCornerShape(14.dp),
                     value = nameInput,
                     onValueChange = { nameInput = it },
                     label = { Text(stringResource(R.string.tracking_params_hint_name)) },
@@ -754,36 +781,16 @@ private fun TrackingParamsDialog(
 }
 
 @Composable
-private fun ElevatedCardItem(
+private fun SettingsActionPanel(
     icon: ImageVector,
     title: String,
-    subtitle: String,
+    subtitle: String?,
     onClick: () -> Unit,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            trailingContent?.invoke()
+    Panel {
+        PreferenceRow(icon, title, Modifier.clickable(onClick = onClick), subtitle) {
+            if (trailingContent == null) RowArrow() else trailingContent()
         }
     }
 }
@@ -793,15 +800,14 @@ internal fun <T> SettingsChoice(
     title: String,
     choices: Map<T, String>,
     selected: T,
+    icon: ImageVector = Icons.Default.Tune,
     onSelect: (T) -> Unit,
 ) {
     var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Box {
-        ListItem(
-            headlineContent = { Text(title) },
-            supportingContent = { Text(choices[selected].orEmpty()) },
-            modifier = Modifier.clickable { expanded = true },
-        )
+        PreferenceRow(icon, title, Modifier.clickable { expanded = true }, choices[selected].orEmpty()) {
+            Icon(Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             choices.forEach { (value, label) ->
                 DropdownMenuItem(text = { Text(label) }, onClick = {

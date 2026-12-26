@@ -204,12 +204,12 @@ private fun InstanceRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onSelect)
+                .clickable(enabled = !isCurrent, onClick = onSelect)
                 .padding(vertical = 6.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RadioButton(selected = isCurrent, onClick = onSelect)
+        RadioButton(selected = isCurrent, onClick = null)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = BrowserTab.hostOf(instance),
@@ -219,7 +219,7 @@ private fun InstanceRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = instance,
+                text = if (isCurrent) stringResource(R.string.browser_instance_current) else instance,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

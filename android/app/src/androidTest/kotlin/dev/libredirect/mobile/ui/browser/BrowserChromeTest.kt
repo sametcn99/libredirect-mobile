@@ -2,6 +2,7 @@ package dev.libredirect.mobile.ui.browser
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -14,12 +15,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.settings.BrowserLayout
+import dev.libredirect.mobile.ui.MainUiState
+import dev.libredirect.mobile.ui.ServiceUiState
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class BrowserChromeTest {
@@ -43,7 +46,6 @@ class BrowserChromeTest {
                     viewModel = viewModel(),
                     onEdit = { edited = true },
                     onSite = { siteOpened = true },
-                    onInspect = { inspected = it },
                     onShare = {},
                 )
             }
@@ -97,5 +99,90 @@ class BrowserChromeTest {
             assertTrue(closed)
             assertEquals("https://example.org/?utm_source=test", inspected)
         }
+    }
+
+    @Test
+    fun serviceAliasesFillTheFieldAndInspectAsHttpsWithoutOpeningThePage() {
+        val service =
+            ServiceUiState(
+                name = "Twitter",
+                routeId = "twitter",
+                enabled = true,
+                frontends = emptyList(),
+                selectedFrontendId = "nitter",
+                hosts = listOf("twitter.com", "x.com"),
+            )
+        compose.setContent {
+            MaterialTheme {
+                BrowserAddressEditor(
+                    state = state,
+                    main = MainUiState(services = listOf(service)),
+                    viewModel = viewModel(),
+                    onInspect = { inspected = it },
+                    onClose = { closed = true },
+                )
+            }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextReplacement("x")
+        compose.onNodeWithText(service.name).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.address_fill)).performScrollTo().performClick()
+        field.assertTextContains("x.com")
+        compose.onNodeWithText(context.getString(R.string.address_visit, "x.com")).assertIsDisplayed()
+        compose.runOnIdle { assertTrue(!closed) }
+        compose.onNodeWithText(context.getString(R.string.chrome_inspect_input)).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals("https://x.com", inspected) }
+    }
+
+    @Test
+    fun historyCompletionKeepsThePathAndPrivateTabsAreExcluded() {
+        val visit = BrowserHistoryItem(title = "Kotlin Guide", url = "https://docs.example.org/Kotlin?page=2")
+        compose.setContent {
+            MaterialTheme {
+                BrowserAddressEditor(
+                    state = state.copy(history = listOf(visit)),
+                    viewModel = viewModel(),
+                    onInspect = {},
+                    onClose = { closed = true },
+                )
+            }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        field.performTextReplacement("kotl")
+        compose.onNodeWithText(visit.title).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.address_fill)).performScrollTo().performClick()
+        field.assertTextContains("docs.example.org/Kotlin?page=2")
+        compose.runOnIdle { assertTrue(!closed) }
+        field.performTextReplacement("private")
+        compose.onNodeWithText("private.example.org", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun privateEditorOffersOnlyMatchingPrivateTabs() {
+        val other =
+            BrowserTab(id = "private-2", title = "Example private", url = "https://example.org", isIncognito = true)
+        val saved = BrowserBookmark(title = "Example bookmark", url = "https://example.org/saved")
+        val past = BrowserHistoryItem(title = "Example visit", url = "https://example.org/visit")
+        compose.setContent {
+            MaterialTheme {
+                BrowserAddressEditor(
+                    state =
+                        state.copy(
+                            tabs = state.tabs + other,
+                            activeTabId = secret.id,
+                            bookmarks = listOf(saved),
+                            history = listOf(past),
+                        ),
+                    viewModel = viewModel(),
+                    onInspect = {},
+                    onClose = {},
+                )
+            }
+        }
+        compose.onNodeWithText(context.getString(R.string.address_quick)).assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement("example")
+        compose.onNodeWithText(other.title).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(saved.title).assertDoesNotExist()
+        compose.onNodeWithText(past.title).assertDoesNotExist()
     }
 }

@@ -14,27 +14,25 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.libredirect.mobile.R
+import dev.libredirect.mobile.ui.components.PageBar
+import dev.libredirect.mobile.ui.components.Panel
 
 /**
  * Local diagnostics (§6): version, routing-data revision, rule counts,
@@ -64,20 +64,8 @@ fun DiagnosticsScreen(
         IssueReportDialog(diagnosticsText, onDismiss = { showReport = false })
     }
     Scaffold(
-        contentWindowInsets = WindowInsets.statusBars,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.diagnostics_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-            )
-        },
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = { PageBar(stringResource(R.string.diagnostics_title), onBack) },
         modifier = modifier.fillMaxSize(),
     ) { padding ->
         Column(
@@ -89,8 +77,13 @@ fun DiagnosticsScreen(
                     .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ElevatedCard(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.settings_diagnostics_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Panel {
+                SelectionContainer(Modifier.padding(16.dp)) {
                     Text(
                         text = diagnosticsText,
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
@@ -105,7 +98,11 @@ fun DiagnosticsScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.diagnostics_copy))
             }
-            TextButton(onClick = { showReport = true }) { Text(stringResource(R.string.issue_report_title)) }
+            FilledTonalButton(onClick = { showReport = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.BugReport, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.issue_report_title))
+            }
         }
     }
 }
@@ -142,6 +139,7 @@ private fun IssueReportDialog(
                 } else {
                     labels.forEachIndexed { index, label ->
                         OutlinedTextField(
+                            shape = RoundedCornerShape(14.dp),
                             value = fields[index],
                             onValueChange = { value -> fields = fields.toMutableList().also { it[index] = value } },
                             label = { Text(label) },

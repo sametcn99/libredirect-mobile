@@ -46,6 +46,7 @@ import dev.libredirect.mobile.R
 import dev.libredirect.mobile.downloads.DownloadSourceKind
 import dev.libredirect.mobile.downloads.PendingDownloadRequest
 import dev.libredirect.mobile.downloads.formatByteSize
+import dev.libredirect.mobile.ui.components.Panel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -260,11 +261,7 @@ private fun MetadataSummaryCard(request: PendingDownloadRequest) {
                 R.string.predownload_dest_private
             },
         )
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Panel(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

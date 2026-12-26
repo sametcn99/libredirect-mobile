@@ -144,7 +144,7 @@
     <string name="browser_menu_search_engine">Arama motoru</string>
     <string name="browser_menu_try_another_instance">Başka bir instance dene</string>
     <string name="browser_instance_picker_title">Başka bir instance dene</string>
-    <string name="browser_instance_picker_desc">Bu sekmenin orijinal bağlantısını farklı bir instance üzerinde yeniden aç</string>
+    <string name="browser_instance_picker_desc">Bu sayfayı seçtiğin sunucuda aç. Varsayılan instance değişmez.</string>
     <string name="browser_instance_random">Rastgele instance</string>
     <string name="browser_instance_measure">Instance\'ları ölç</string>
     <string name="browser_instance_measuring">Ölçülüyor…</string>
@@ -192,6 +192,8 @@
     <string name="browser_picker_in_app_desc">Bağlantılar LibRedirect\'in çok sekmeli dahili tarayıcısında açılır</string>
 
     <!-- Exceptions Ekranı -->
+    <string name="exceptions_links">Alan adı veya adres</string>
+    <string name="saved_rules">Kayıtlı kurallar</string>
     <string name="exceptions_title">İstisnalar</string>
     <string name="exceptions_input_placeholder">example.com veya example.com/path</string>
 
@@ -578,7 +580,7 @@
     <string name="diagnostics_webview_unknown">bilinmiyor</string>
 
     <string name="incognito_profile_unavailable">Gizli sekmeler için yalıtılmış profil destekleyen bir WebView gerekir. Android System WebView uygulamasını güncelleyip tekrar deneyin.</string>
-    <string name="inspect_title">Bağlantıları incele</string>
+    <string name="inspect_title">Bağlantı önizlemesi</string>
     <string name="inspect_share_target">LibRedirect · Bağlantıları temizle</string>
     <string name="inspect_loading">Bağlantılar inceleniyor…</string>
     <string name="inspect_copy">Temizleneni kopyala</string>
@@ -588,9 +590,9 @@
     <string name="inspect_original">Gelen bağlantı</string>
     <string name="inspect_cleaned">Temizlenen bağlantı</string>
     <string name="inspect_destination">Alternatif bağlantı</string>
-    <string name="inspect_rule">Servis / ön yüz</string>
     <string name="inspect_target">Açılış hedefi</string>
-    <string name="inspect_steps">%1$d sorgu etiketi kaldırıldı · %2$d katman çözüldü</string>
+    <string name="inspect_steps">Kaldırılan parametre sayısı · %1$d</string>
+    <string name="inspect_layers">Çözülen katman sayısı · %1$d</string>
     <string name="inspect_redirect">Alternatif hazır</string>
     <string name="inspect_no_route">Bu bağlantı için alternatif yok</string>
     <string name="inspect_no_instance">Kullanılabilir instance yok</string>
@@ -598,35 +600,41 @@
     <string name="inspect_signed">İmzalı bağlantı korundu</string>
     <string name="inspect_exception">Bir istisna bu bağlantıyı olduğu gibi korudu</string>
     <string name="inspect_disabled">Bu bağlantı için yönlendirme kapalı</string>
-    <string name="setup_search">Hizmet veya alan adı ara</string>
+    <string name="setup_disabled_help">Kayıtlı adresleri kullanmak için Android ayarlarında “Desteklenen bağlantıları aç” seçeneğini etkinleştirin.</string>
+    <string name="setup_only_summary">LibRedirect’i tarayıcı listesinden gizler.</string>
+    <string name="setup_directory">Servisler ve alan adları</string>
+    <string name="setup_help">Yönlendirme yardımı</string>
+    <string name="setup_no_matches">Eşleşen servis bulunamadı</string>
+    <string name="setup_reset">Aramayı ve filtreleri temizle</string>
+    <string name="setup_search">Servis veya alan adı ara</string>
     <string name="setup_title">Yönlendirme kurulumu</string>
     <string name="setup_role">Varsayılan tarayıcı</string>
     <string name="setup_request_role">Varsayılan tarayıcıyı seç</string>
-    <string name="setup_default_active">LibRedirect varsayılan tarayıcı.</string>
-    <string name="setup_default_inactive">Genel web bağlantılarını almak için LibRedirect’i seçin.</string>
-    <string name="setup_defaults">Android uygulama varsayılanları</string>
+    <string name="setup_default_active">LibRedirect</string>
+    <string name="setup_default_inactive">Genel bağlantılar için LibRedirect’i seçin.</string>
+    <string name="setup_defaults">Android uygulama ayarları</string>
     <string name="setup_summary">Desteklenen bağlantıları açın veya varsayılan tarayıcıyı değiştirin</string>
-    <string name="setup_supported">Desteklenen bağlantıları aç</string>
-    <string name="setup_supported_help">Kendi tarayıcınızı kullanmaya devam edin. Android ayarlarında “Desteklenen bağlantıları aç” seçeneğini etkinleştirip LibRedirect ile açmak istediğiniz adresleri ekleyin.</string>
+    <string name="setup_supported">Desteklenen bağlantılar</string>
+    <string name="setup_supported_help">Android’in LibRedirect ile açacağı adresleri seçin. Varsayılan tarayıcınızı değiştirmek gerekmez.</string>
     <string name="setup_legacy">Android bir bağlantıyı nasıl açacağınızı sorduğunda LibRedirect’i seçin. Bu Android sürümünde adresleri buradan tek tek yönetemezsiniz.</string>
     <string name="setup_only">Yalnızca desteklenen bağlantılar</string>
     <string name="setup_only_help">“Uygulamada aç” menüsünde LibRedirect görünmüyorsa bu seçeneği açıp tarayıcınızı yeniden başlatın. LibRedirect tarayıcı listesinden çıkar. Paylaşım ve metin seçimi çalışmaya devam eder.</string>
     <string name="setup_switch_default">Bu modu kullanmak için önce aşağıdan başka bir varsayılan tarayıcı seçin.</string>
-    <string name="setup_role_disabled">LibRedirect’i varsayılan tarayıcı yapmak için yukarıdaki “Yalnızca desteklenen bağlantılar” seçeneğini kapatın.</string>
-    <string name="setup_allowed">Android desteklenen bağlantılara izin veriyor</string>
-    <string name="setup_disallowed">Android bağlantı açmayı devre dışı bıraktı. Kayıtlı seçimler etkin değil.</string>
+    <string name="setup_role_disabled">Önce “Yalnızca desteklenen bağlantılar” seçeneğini kapatın.</string>
+    <string name="setup_disallowed">Bağlantı izni kapalı</string>
     <string name="setup_unknown">Durum bilinmiyor</string>
-    <string name="setup_manage">Desteklenen bağlantıları yönet</string>
-    <string name="setup_count">%1$s · %2$d/%3$d etkin</string>
+    <string name="setup_manage">Android’de bağlantıları yönet</string>
+    <string name="setup_active_addresses">%1$d / %2$d adres etkin</string>
+    <string name="setup_count">%1$d / %2$d etkin</string>
     <string name="setup_show_hosts">Adresleri göster</string>
     <string name="setup_hide_hosts">Adresleri gizle</string>
     <string name="setup_selected">Seçili</string>
     <string name="setup_verified">Doğrulandı</string>
     <string name="setup_unselected">Seçili değil</string>
-    <string name="setup_probe_hint">Android’in bağlantıyı LibRedirect’e gönderip göndermeyeceğini kontrol etmek için adrese dokunun. Sayfa açılmaz.</string>
+    <string name="setup_probe_hint">Android’in bir adresi LibRedirect’e gönderip göndermediğini sayfayı açmadan kontrol etmek için adrese dokunun.</string>
     <string name="setup_probe_self">Android %1$s adresini LibRedirect’e yönlendiriyor.</string>
     <string name="setup_probe_other">Android %1$s adresini doğrudan LibRedirect’e göndermiyor.</string>
-    <string name="setup_target">Hedef tarayıcı · %1$s</string>
+    <string name="setup_target">Hedef tarayıcı</string>
     <string name="setup_target_help">Yönlendirilen bağlantıları kendi tarayıcınızda açmak için onu seçin. Site ve hizmet tercihleri önceliklidir.</string>
     <string name="setup_change_target">Hedef tarayıcıyı değiştir</string>
     <string name="setup_settings_error">Bu ayar değiştirilemedi. Android uygulama varsayılanlarını kontrol edin.</string>
@@ -685,7 +693,6 @@
     <string name="routing_preset_strict_description">Yönlendirmeyi, bilinen takipçi temizliğini ve ek paylaşım etiketi temizliğini aç. Ağ üzerinden kısa bağlantı çözmeyi kapat. Özgün siteye otomatik geçişi varsayılan olarak engelle. Servis kuralları önceliklidir.</string>
     <string name="routing_preset_clean_description">Alternatif yönlendirmeyi, ek paylaşım etiketi temizliğini ve ağ üzerinden kısa bağlantı çözmeyi kapat. Bilinen takipçileri kaldırmaya devam et.</string>
     <string name="inspect_one_time_target">Bu bağlantının açılış hedefi</string>
-    <string name="inspect_removed_names">Kaldırılan parametre adları</string>
     <string name="private_download_policy">Gizli indirme kayıtları oturumdan sonra silinir. Kaydettiğiniz dosyalar seçili konumda kalır.</string>
     <string name="setup_chooser">Android uygulama seçicisini açtı. Devam etmek için hedef uygulamayı seçin.</string>
 </resources>

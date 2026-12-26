@@ -62,11 +62,14 @@ internal fun BrowserTab.isWebAddress(): Boolean =
     url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 
 internal fun BrowserTab.navigatedTo(destination: String): BrowserTab {
-    val notice = lastRedirect?.takeIf { it.redirectedUrl == destination }
+    val notice =
+        lastRedirect?.takeIf { it.redirectedUrl.sameWebAddress(destination) }
+            ?.copy(redirectedUrl = destination)
     return copy(
         url = destination,
         lastRedirect = notice,
-        originalUrl = notice?.originalUrl ?: originalUrl?.takeIf { url == destination && lastRedirect == null },
+        originalUrl =
+            notice?.originalUrl ?: originalUrl?.takeIf { lastRedirect == null && url.sameWebAddress(destination) },
         returnToStart = isStartPage || returnToStart,
         pageError = pageError && destination == url,
         toolbarHidden = toolbarHidden && destination == url,

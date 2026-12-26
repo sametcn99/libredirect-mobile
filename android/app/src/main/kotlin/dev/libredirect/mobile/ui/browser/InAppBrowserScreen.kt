@@ -102,6 +102,7 @@ import dev.libredirect.mobile.R
 import dev.libredirect.mobile.browser.BrowserLauncher
 import dev.libredirect.mobile.downloads.DownloadEvent
 import dev.libredirect.mobile.downloads.OpenFileResult
+import dev.libredirect.mobile.ui.MainUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -112,6 +113,7 @@ private const val PULL_INDICATOR_VISIBILITY = 0.02f
 @Suppress("CyclomaticComplexMethod")
 @Composable
 fun InAppBrowserScreen(
+    main: MainUiState,
     viewModel: BrowserViewModel,
     destinations: BrowserDestinations,
     startPage: @Composable () -> Unit,
@@ -119,13 +121,7 @@ fun InAppBrowserScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val activeTab = state.activeTab
-    var privateInspection by remember(activeTab?.id) { mutableStateOf<String?>(null) }
-    val pageDestinations =
-        if (activeTab?.isIncognito == true) {
-            destinations.copy(onInspect = { privateInspection = it })
-        } else {
-            destinations
-        }
+    var previewInput by remember(activeTab?.id) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val darkPages = state.pageTheme.isDark(isSystemInDarkTheme())
     var isAddressFocused by remember(activeTab?.id) { mutableStateOf(false) }
@@ -267,7 +263,6 @@ fun InAppBrowserScreen(
                 viewModel = viewModel,
                 onEdit = { isAddressFocused = true },
                 onSite = { showSiteSettings = true },
-                onInspect = pageDestinations.onInspect,
                 onShare = {
                     activeTab?.let { context.shareUrl(it.url, context.getString(R.string.browser_share_link_title)) }
                 },
@@ -365,9 +360,11 @@ fun InAppBrowserScreen(
         if (isAddressFocused) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 BrowserAddressEditor(
+                    main = main,
+                    onService = destinations.onService,
                     state = state,
                     viewModel = viewModel,
-                    onInspect = pageDestinations.onInspect,
+                    onInspect = { previewInput = it },
                     onClose = { isAddressFocused = false },
                 )
             }
@@ -375,20 +372,20 @@ fun InAppBrowserScreen(
 
         FullscreenVideoOverlay(state = state)
 
-        privateInspection?.let { input ->
-            PrivateInspectionDialog(
+        previewInput?.let { input ->
+            LinkPreviewSheet(
                 input = input,
                 inspect = destinations.inspect,
-                onOpen = viewModel::navigateActiveTab,
-                onCopy = viewModel::copyLinkToClipboard,
-                onDismiss = { privateInspection = null },
+                viewModel = viewModel,
+                privateTab = activeTab?.isIncognito == true,
+                onDismiss = { previewInput = null },
             )
         }
 
         BrowserSheets(
             state = state,
             viewModel = viewModel,
-            destinations = pageDestinations,
+            destinations = destinations,
             onSite = { showSiteSettings = true },
             showSiteSettings = showSiteSettings,
             onDismissSiteSettings = { showSiteSettings = false },
@@ -1102,7 +1099,7 @@ private fun RedirectNoticeCard(
     }
 }
 
-private fun Context.shareUrl(
+internal fun Context.shareUrl(
     url: String,
     chooserTitle: String,
 ) {

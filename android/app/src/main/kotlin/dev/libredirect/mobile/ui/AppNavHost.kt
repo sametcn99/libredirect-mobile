@@ -50,12 +50,12 @@ import dev.libredirect.mobile.ui.browser.BrowserPickerScreen
 import dev.libredirect.mobile.ui.browser.BrowserStartPage
 import dev.libredirect.mobile.ui.browser.BrowserViewModel
 import dev.libredirect.mobile.ui.browser.InAppBrowserScreen
+import dev.libredirect.mobile.ui.browser.LinkPreviewSheet
 import dev.libredirect.mobile.ui.browser.StartPageActions
 import dev.libredirect.mobile.ui.custom.CustomServicesScreen
 import dev.libredirect.mobile.ui.exceptions.ExceptionsScreen
 import dev.libredirect.mobile.ui.home.HomeActions
 import dev.libredirect.mobile.ui.home.HomeScreen
-import dev.libredirect.mobile.ui.home.LinkInspectionScreen
 import dev.libredirect.mobile.ui.home.RoutingSetupScreen
 import dev.libredirect.mobile.ui.service.ServiceDetailScreen
 import dev.libredirect.mobile.ui.services.ServicesScreen
@@ -64,7 +64,6 @@ import dev.libredirect.mobile.ui.settings.DiagnosticsScreen
 import dev.libredirect.mobile.ui.settings.SettingsActions
 import dev.libredirect.mobile.ui.settings.SettingsScreen
 
-internal const val ROUTE_INSPECT_LINK = "inspect-link"
 private const val ROUTE_SETUP = "routing-setup"
 private const val ROUTE_HOME = "home"
 private const val ROUTE_BROWSER = "browser"
@@ -170,6 +169,17 @@ fun AppNavHost(
         }
     }
 
+    val sharedText by mainViewModel.sharedText.collectAsState()
+    sharedText?.let { text ->
+        LinkPreviewSheet(
+            input = text,
+            inspect = mainViewModel::inspectLink,
+            viewModel = browserViewModel,
+            privateTab = false,
+            onDismiss = { mainViewModel.setSharedText(null) },
+        )
+    }
+
     val browserDestinations =
         remember(navController, mainViewModel) {
             BrowserDestinations(
@@ -177,7 +187,6 @@ fun AppNavHost(
                 onService = { navController.navigate("service/${android.net.Uri.encode(it)}") },
                 onSettings = { navController.navigate(ROUTE_SETTINGS) },
                 onRouting = { navController.navigate(ROUTE_HOME) },
-                onInspect = mainViewModel::inspectLinks,
                 inspect = mainViewModel::inspectLink,
                 onCustomize = { navController.navigate(ROUTE_LAYOUT) },
             )
@@ -261,7 +270,6 @@ fun AppNavHost(
                                 onPauseRouting = mainViewModel::pauseRouting,
                                 onResumeRouting = mainViewModel::resumeRouting,
                                 onResetPrivacyStats = mainViewModel::resetPrivacyStats,
-                                onInspectLinks = mainViewModel::inspectLinks,
                                 onOpenSetup = { navController.navigate(ROUTE_SETUP) },
                             ),
                     )
@@ -275,19 +283,11 @@ fun AppNavHost(
                     )
                 }
 
-                composable(ROUTE_INSPECT_LINK) {
-                    val input by mainViewModel.inspectionText.collectAsState()
-                    LinkInspectionScreen(
-                        initialText = input,
-                        inspect = mainViewModel::inspectLink,
-                        onBack = { navController.popBackStack() },
-                    )
-                }
-
                 composable(ROUTE_BROWSER) {
                     val browser by browserViewModel.uiState.collectAsState()
                     if (browser.ready) {
                         InAppBrowserScreen(
+                            main = currentState,
                             viewModel = browserViewModel,
                             destinations = browserDestinations,
                             startPage = {

@@ -3,8 +3,10 @@ package dev.libredirect.mobile.ui.browser
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -44,10 +46,11 @@ fun CustomSearchEngineDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedTextField(
+                    shape = RoundedCornerShape(14.dp),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.browser_search_engine_custom_name)) },
@@ -55,6 +58,7 @@ fun CustomSearchEngineDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
+                    shape = RoundedCornerShape(14.dp),
                     value = template,
                     onValueChange = { template = it },
                     label = { Text(stringResource(R.string.browser_search_engine_custom_template)) },

@@ -99,7 +99,7 @@ internal fun StartShortcuts(
 }
 
 @Composable
-private fun ShortcutTile(
+internal fun ShortcutTile(
     url: String,
     modifier: Modifier,
     onOpen: (String) -> Unit,

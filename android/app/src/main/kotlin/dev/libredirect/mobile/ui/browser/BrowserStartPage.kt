@@ -20,12 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +58,10 @@ import androidx.compose.ui.unit.sp
 import dev.libredirect.mobile.R
 import dev.libredirect.mobile.settings.BrowserLayout
 import dev.libredirect.mobile.ui.MainUiState
+import dev.libredirect.mobile.ui.components.IconTile
+import dev.libredirect.mobile.ui.components.Panel
+import dev.libredirect.mobile.ui.components.PanelDivider
+import dev.libredirect.mobile.ui.components.RowArrow
 import kotlinx.coroutines.delay
 
 private const val WALLPAPER_SHADING = 0.25f
@@ -112,7 +116,7 @@ fun BrowserStartPage(
             }
             RoutingSummary(main, options.metrics, actions.onRouting)
             StartLinks(state, main, options, actions.onOpen)
-            TextButton(onClick = actions.onCustomize, modifier = Modifier.padding(vertical = 12.dp)) {
+            FilledTonalButton(onClick = actions.onCustomize, modifier = Modifier.padding(vertical = 12.dp)) {
                 Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.start_customize), modifier = Modifier.padding(start = 8.dp))
             }
@@ -136,14 +140,24 @@ private fun StartLinks(
 ) {
     if (options.bookmarks && state.bookmarks.isNotEmpty()) {
         StartSection(stringResource(R.string.browser_bookmarks_title))
-        state.bookmarks.take(START_LINK_LIMIT).forEach {
-            StartLink(it.title, it.openUrl, onOpen)
+        Panel {
+            state.bookmarks.take(START_LINK_LIMIT).forEachIndexed { index, bookmark ->
+                if (index > 0) PanelDivider()
+                StartLink(bookmark.title, bookmark.openUrl, onOpen)
+            }
         }
     }
     if (options.frequent && main.historyLimit > 0) {
         val frequent = remember(state.history) { frequentSites(state.history) }
-        if (frequent.isNotEmpty()) StartSection(stringResource(R.string.start_frequent_sites))
-        frequent.forEach { StartLink(it.title, it.url, onOpen) }
+        if (frequent.isNotEmpty()) {
+            StartSection(stringResource(R.string.start_frequent_sites))
+            Panel {
+                frequent.forEachIndexed { index, link ->
+                    if (index > 0) PanelDivider()
+                    StartLink(link.title, link.url, onOpen)
+                }
+            }
+        }
     }
 }
 
@@ -181,7 +195,7 @@ private fun PrivateStartPage(
             color = colors.onSurfaceVariant,
             modifier = Modifier.widthIn(max = 420.dp),
         )
-        TextButton(onClick = showTabs, modifier = Modifier.padding(top = 12.dp)) {
+        FilledTonalButton(onClick = showTabs, modifier = Modifier.padding(top = 12.dp)) {
             Text(stringResource(R.string.tab_switcher_title))
         }
     }
@@ -372,16 +386,15 @@ private fun StartLink(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
                 .clickable { onOpen(url) }
                 .heightIn(min = 56.dp)
-                .padding(vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         LinkLabel(title, BrowserTab.hostOf(url), Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+        RowArrow()
     }
 }
 
@@ -424,18 +437,14 @@ private fun RoutingSummary(
             Modifier
                 .padding(top = 16.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(lerp(colors.surfaceContainerHigh, color, CARD_TINT))
                 .clickable(onClick = onClick)
                 .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            if (active) Icons.Outlined.Security else Icons.Outlined.WarningAmber,
-            contentDescription = null,
-            tint = color,
-        )
+        IconTile(if (active) Icons.Outlined.Security else Icons.Outlined.WarningAmber, color)
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val stats = main.privacyStats
@@ -455,6 +464,6 @@ private fun RoutingSummary(
                 Text(stringResource(R.string.home_update_available_title), color = colors.primary)
             }
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+        RowArrow()
     }
 }
