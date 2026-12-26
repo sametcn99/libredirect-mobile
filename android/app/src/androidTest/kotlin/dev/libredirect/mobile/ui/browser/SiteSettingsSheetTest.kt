@@ -78,9 +78,9 @@ class SiteSettingsSheetTest {
     @Test
     fun currentInstanceAndOfflinePreviewAreDistinctAndActionsStayInTheSheet() {
         showSheet()
-        compose.onNodeWithText(original).assertIsDisplayed()
-        compose.onNodeWithText(cleaned).assertIsDisplayed()
-        compose.onNodeWithText(current).assertIsDisplayed()
+        compose.onNodeWithText(original).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(cleaned).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(current).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(alternative).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("utm_source").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.inspect_copy)).assertExists()
@@ -97,7 +97,7 @@ class SiteSettingsSheetTest {
     fun directAddressIsShownOnceAndCleanupCountsParametersWithoutARoute() {
         showSheet(direct = true)
         compose.onAllNodesWithText(original).assertCountEquals(1)
-        compose.onNodeWithText(cleaned).assertIsDisplayed()
+        compose.onNodeWithText(cleaned).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.inspect_steps, 1)).performScrollTo().assertIsDisplayed()
     }
 
@@ -122,6 +122,6 @@ class SiteSettingsSheetTest {
         input.performScrollTo().performTextReplacement("new draft")
         compose.onAllNodesWithText(cleaned).assertCountEquals(0)
         compose.onNodeWithText(context.getString(R.string.chrome_site)).performClick()
-        compose.onNodeWithText(current).assertIsDisplayed()
+        compose.onNodeWithText(current).performScrollTo().assertIsDisplayed()
     }
 }
