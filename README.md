@@ -17,7 +17,24 @@ The launcher resumes your last normal session or displays a local new tab. No se
 
 ## Screenshots
 
-LibRedirect Mobile **v1.4.0** (build 27) on Android 12. Open a section and select any screenshot for the full-size image.
+LibRedirect Mobile **v1.4.3** (build 30) on Android 12. Select any screenshot to view it at full size.
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" alt="Dark start page with pinned sites, recent tabs and routing status" width="212" /></a><br />
+      New tab in dark mode
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-address.png"><img src="docs/screenshots/browser-address.png" alt="Typing wiki matches a service, a bookmark, a history entry and an open tab" width="212" /></a><br />
+      Address suggestions
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-site-settings.png"><img src="docs/screenshots/browser-site-settings.png" alt="Site panel with the original YouTube link, the CloudTube address and actions to switch instances or open the original once" width="212" /></a><br />
+      Site and routing
+    </td>
+  </tr>
+</table>
 
 <details>
 <summary><strong>Start page &amp; navigation</strong> (6 screenshots)</summary>
@@ -25,129 +42,29 @@ LibRedirect Mobile **v1.4.0** (build 27) on Android 12. Open a section and selec
 <table>
   <tr>
     <td align="center">
-      <a href="docs/screenshots/home-dark.png"><img src="docs/screenshots/home-dark.png" alt="New tab in dark mode" width="212" /></a><br />
-      New tab in dark mode
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" alt="New tab in light mode" width="212" /></a><br />
+      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" alt="Light start page with shortcuts and recent tabs" width="212" /></a><br />
       New tab in light mode
     </td>
     <td align="center">
-      <a href="docs/screenshots/browser-menu.png"><img src="docs/screenshots/browser-menu.png" alt="Browser menu" width="212" /></a><br />
+      <a href="docs/screenshots/browser-menu.png"><img src="docs/screenshots/browser-menu.png" alt="Browser menu with shortcuts to services, history, downloads and settings" width="212" /></a><br />
       Browser menu
     </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-customize.png"><img src="docs/screenshots/browser-customize.png" alt="Toolbar position, layout and start page settings" width="212" /></a><br />
+      Customize the browser
+    </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="docs/screenshots/browser-customize.png"><img src="docs/screenshots/browser-customize.png" alt="Toolbar and start page options" width="212" /></a><br />
-      Toolbar and start page options
+      <a href="docs/screenshots/browser-domain.png"><img src="docs/screenshots/browser-domain.png" alt="Typing x.com offers HTTPS navigation, link inspection and search" width="212" /></a><br />
+      Open a domain directly
     </td>
     <td align="center">
-      <a href="docs/screenshots/browser-address.png"><img src="docs/screenshots/browser-address.png" alt="Address editor" width="212" /></a><br />
-      Address editor
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-tabs.png"><img src="docs/screenshots/browser-tabs.png" alt="Tab overview" width="212" /></a><br />
+      <a href="docs/screenshots/browser-tabs.png"><img src="docs/screenshots/browser-tabs.png" alt="Four open tabs with page previews and a private tab selector" width="212" /></a><br />
       Tab overview
     </td>
-  </tr>
-</table>
-
-</details>
-
-<details>
-<summary><strong>Link handling &amp; services</strong> (9 screenshots)</summary>
-
-<table>
-  <tr>
     <td align="center">
-      <a href="docs/screenshots/home-services.png"><img src="docs/screenshots/home-services.png" alt="Routing dashboard" width="212" /></a><br />
-      Routing dashboard
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/routing-setup.png"><img src="docs/screenshots/routing-setup.png" alt="Supported links only" width="212" /></a><br />
-      Supported links only
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/routing-domains.png"><img src="docs/screenshots/routing-domains.png" alt="Android domain selections" width="212" /></a><br />
-      Android domain selections
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="docs/screenshots/services.png"><img src="docs/screenshots/services.png" alt="Service catalog" width="212" /></a><br />
-      Service catalog
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/service-detail.png"><img src="docs/screenshots/service-detail.png" alt="YouTube routing" width="212" /></a><br />
-      YouTube routing
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/service-detail-health.png"><img src="docs/screenshots/service-detail-health.png" alt="Instance settings" width="212" /></a><br />
-      Instance settings
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="docs/screenshots/browser-picker.png"><img src="docs/screenshots/browser-picker.png" alt="Target browser" width="212" /></a><br />
-      Target browser
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-routed.png"><img src="docs/screenshots/browser-routed.png" alt="Redirected page" width="212" /></a><br />
-      Redirected page
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-instance-picker.png"><img src="docs/screenshots/browser-instance-picker.png" alt="Switch instances" width="212" /></a><br />
-      Switch instances
-    </td>
-  </tr>
-</table>
-
-</details>
-
-<details>
-<summary><strong>Browsing &amp; downloads</strong> (9 screenshots)</summary>
-
-<table>
-  <tr>
-    <td align="center">
-      <a href="docs/screenshots/browser-site-settings.png"><img src="docs/screenshots/browser-site-settings.png" alt="Site settings" width="212" /></a><br />
-      Site settings
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-tools.png"><img src="docs/screenshots/browser-tools.png" alt="Page tools" width="212" /></a><br />
-      Page tools
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-reader.png"><img src="docs/screenshots/browser-reader.png" alt="Reader mode" width="212" /></a><br />
-      Reader mode
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="docs/screenshots/browser-find.png"><img src="docs/screenshots/browser-find.png" alt="Find in page" width="212" /></a><br />
-      Find in page
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-bookmarks.png"><img src="docs/screenshots/browser-bookmarks.png" alt="Bookmarks" width="212" /></a><br />
-      Bookmarks
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-history.png"><img src="docs/screenshots/browser-history.png" alt="Browsing history" width="212" /></a><br />
-      Browsing history
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="docs/screenshots/download-pre-prompt.png"><img src="docs/screenshots/download-pre-prompt.png" alt="Confirm download" width="212" /></a><br />
-      Confirm download
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/downloads-sheet.png"><img src="docs/screenshots/downloads-sheet.png" alt="Download manager" width="212" /></a><br />
-      Download manager
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/browser-tabs-close-dialog.png"><img src="docs/screenshots/browser-tabs-close-dialog.png" alt="Close tabs" width="212" /></a><br />
+      <a href="docs/screenshots/browser-tabs-close-dialog.png"><img src="docs/screenshots/browser-tabs-close-dialog.png" alt="Confirmation before closing all normal tabs" width="212" /></a><br />
       Close tabs
     </td>
   </tr>
@@ -156,44 +73,156 @@ LibRedirect Mobile **v1.4.0** (build 27) on Android 12. Open a section and selec
 </details>
 
 <details>
-<summary><strong>Preferences &amp; diagnostics</strong> (8 screenshots)</summary>
+<summary><strong>Routing setup &amp; services</strong> (6 screenshots)</summary>
 
 <table>
   <tr>
     <td align="center">
-      <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="Settings" width="212" /></a><br />
+      <a href="docs/screenshots/home-services.png"><img src="docs/screenshots/home-services.png" alt="Routing status, quick link test and privacy activity" width="212" /></a><br />
+      Routing dashboard
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/routing-setup.png"><img src="docs/screenshots/routing-setup.png" alt="Supported links, target browser and service filters" width="212" /></a><br />
+      Routing setup
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/routing-domains.png"><img src="docs/screenshots/routing-domains.png" alt="YouTube addresses selected for Android link handling" width="212" /></a><br />
+      Supported domains
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/services.png"><img src="docs/screenshots/services.png" alt="Search and filter services and toggle their routing rules" width="212" /></a><br />
+      Service catalog
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/service-detail.png"><img src="docs/screenshots/service-detail.png" alt="YouTube redirect mode, destination app, fallback and frontend" width="212" /></a><br />
+      YouTube routing
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/service-detail-health.png"><img src="docs/screenshots/service-detail-health.png" alt="CloudTube instance selection, custom server and health checks" width="212" /></a><br />
+      Instance settings
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><strong>Link handling &amp; page tools</strong> (6 screenshots)</summary>
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/browser-picker.png"><img src="docs/screenshots/browser-picker.png" alt="Choose the built-in browser, system default or another installed browser" width="212" /></a><br />
+      Target browser
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-routed.png"><img src="docs/screenshots/browser-routed.png" alt="CloudTube open in the browser with a YouTube redirect notice" width="212" /></a><br />
+      Redirected page
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-instance-picker.png"><img src="docs/screenshots/browser-instance-picker.png" alt="Choose another CloudTube server for the current page" width="212" /></a><br />
+      Switch instances
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/browser-inspect.png"><img src="docs/screenshots/browser-inspect.png" alt="Reddit link preview showing the original, cleaned and alternative addresses and the removed tracking parameter" width="212" /></a><br />
+      Inspect another link
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-link-menu.png"><img src="docs/screenshots/browser-link-menu.png" alt="Long-press menu for downloading, opening, grouping, copying or sharing a link" width="212" /></a><br />
+      Link actions
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-tools.png"><img src="docs/screenshots/browser-tools.png" alt="Find in page, reader mode, sharing and appearance controls" width="212" /></a><br />
+      Page tools
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><strong>Browsing &amp; downloads</strong> (6 screenshots)</summary>
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/browser-reader.png"><img src="docs/screenshots/browser-reader.png" alt="Example Domains article in reader mode" width="212" /></a><br />
+      Reader mode
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-find.png"><img src="docs/screenshots/browser-find.png" alt="Search matches highlighted in the article" width="212" /></a><br />
+      Find in page
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/browser-bookmarks.png"><img src="docs/screenshots/browser-bookmarks.png" alt="Saved pages with bookmark import and export actions" width="212" /></a><br />
+      Bookmarks
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/browser-history.png"><img src="docs/screenshots/browser-history.png" alt="Searchable history of recently visited pages" width="212" /></a><br />
+      Browsing history
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/download-pre-prompt.png"><img src="docs/screenshots/download-pre-prompt.png" alt="File name, type, size, source and Wi-Fi preference before downloading" width="212" /></a><br />
+      Confirm a download
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/downloads-sheet.png"><img src="docs/screenshots/downloads-sheet.png" alt="Completed text file download and filters by status or file type" width="212" /></a><br />
+      Download manager
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><strong>Preferences &amp; diagnostics</strong> (9 screenshots)</summary>
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="Searchable settings and browser preferences" width="212" /></a><br />
       Settings
     </td>
     <td align="center">
-      <a href="docs/screenshots/settings-language.png"><img src="docs/screenshots/settings-language.png" alt="Choose language" width="212" /></a><br />
-      Choose language
+      <a href="docs/screenshots/settings-language.png"><img src="docs/screenshots/settings-language.png" alt="System default, English and Turkish language choices" width="212" /></a><br />
+      App language
     </td>
     <td align="center">
-      <a href="docs/screenshots/settings-privacy.png"><img src="docs/screenshots/settings-privacy.png" alt="Privacy preferences" width="212" /></a><br />
-      Privacy preferences
+      <a href="docs/screenshots/settings-engine.png"><img src="docs/screenshots/settings-engine.png" alt="Search provider selection and custom engine option" width="212" /></a><br />
+      Search engine
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="docs/screenshots/settings-downloads.png"><img src="docs/screenshots/settings-downloads.png" alt="Download preferences" width="212" /></a><br />
+      <a href="docs/screenshots/settings-privacy.png"><img src="docs/screenshots/settings-privacy.png" alt="Link cleanup preferences and routing profiles" width="212" /></a><br />
+      Privacy and link cleaning
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/settings-downloads.png"><img src="docs/screenshots/settings-downloads.png" alt="Download confirmation, Wi-Fi and private history settings" width="212" /></a><br />
       Download preferences
     </td>
     <td align="center">
-      <a href="docs/screenshots/exceptions.png"><img src="docs/screenshots/exceptions.png" alt="Routing exceptions" width="212" /></a><br />
-      Routing exceptions
-    </td>
-    <td align="center">
-      <a href="docs/screenshots/custom-services.png"><img src="docs/screenshots/custom-services.png" alt="Custom services" width="212" /></a><br />
-      Custom services
+      <a href="docs/screenshots/browser-clear-data.png"><img src="docs/screenshots/browser-clear-data.png" alt="Confirmation before clearing cookies and cached site data" width="212" /></a><br />
+      Clear browsing data
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="docs/screenshots/browser-clear-data.png"><img src="docs/screenshots/browser-clear-data.png" alt="Clear browsing data" width="212" /></a><br />
-      Clear browsing data
+      <a href="docs/screenshots/exceptions.png"><img src="docs/screenshots/exceptions.png" alt="Saved exceptions for a domain and a specific path" width="212" /></a><br />
+      Routing exceptions
     </td>
     <td align="center">
-      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" alt="Diagnostics" width="212" /></a><br />
+      <a href="docs/screenshots/custom-services.png"><img src="docs/screenshots/custom-services.png" alt="Example source hostname and HTTPS frontend for a custom service" width="212" /></a><br />
+      Custom services
+    </td>
+    <td align="center">
+      <a href="docs/screenshots/diagnostics.png"><img src="docs/screenshots/diagnostics.png" alt="Local diagnostics showing the app version, routing data and error history" width="212" /></a><br />
       Diagnostics
     </td>
   </tr>
