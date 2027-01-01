@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -90,6 +91,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -524,15 +526,26 @@ private fun BrowserWebView(
     viewModel: BrowserViewModel,
     modifier: Modifier = Modifier,
 ) {
-    var pullProgress by remember(activeTabId) { mutableFloatStateOf(0f) }
+    var pullProgress by remember(activeTabId, darkPages) { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val thresholdPx = with(density) { PULL_REFRESH_THRESHOLD_DP.dp.toPx() }
-    val accumulator = remember(activeTabId, thresholdPx) { PullToRefreshAccumulator(thresholdPx) }
+    val slop = LocalViewConfiguration.current.touchSlop
+    val accumulator =
+        remember(activeTabId, darkPages, thresholdPx, slop) {
+            PullToRefreshAccumulator(thresholdPx, slop)
+        }
     val isLoading by rememberUpdatedState(isPageLoading)
+
+    LaunchedEffect(accumulator, isPageLoading) {
+        if (isPageLoading) {
+            accumulator.cancel()
+            pullProgress = 0f
+        }
+    }
 
     Box(modifier = modifier) {
         if (activeTabId != null) {
-            key(activeTabId, darkPages) {
+            key(accumulator) {
                 AndroidView(
                     factory = { ctx ->
                         viewModel
@@ -562,7 +575,7 @@ private fun BrowserWebView(
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 10.dp)
+                        .offset(y = 10.dp + 32.dp * pullProgress)
                         .size(30.dp),
             )
         }
@@ -576,36 +589,21 @@ private fun WebView.bindPullToRefresh(
     onProgress: (Float) -> Unit,
     onRefresh: () -> Unit,
 ) {
-    var lastY = 0f
-    var canPull = false
     setOnTouchListener { view, event ->
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lastY = event.rawY
-                canPull = view.scrollY <= 0 && !view.canScrollVertically(-1)
-                accumulator.reset()
-                onProgress(0f)
+        val atTop = view.scrollY <= 0 && !view.canScrollVertically(-1)
+        val eligible = atTop && !isLoading() && event.pointerCount == 1
+        val action = event.actionMasked
+        when {
+            !eligible -> accumulator.cancel()
+            action == MotionEvent.ACTION_DOWN -> accumulator.start(event.rawX, event.rawY)
+            action == MotionEvent.ACTION_MOVE -> accumulator.move(event.rawX, event.rawY)
+            action == MotionEvent.ACTION_UP -> {
+                accumulator.move(event.rawX, event.rawY)
+                if (accumulator.release()) onRefresh()
             }
-            MotionEvent.ACTION_MOVE -> {
-                val dy = event.rawY - lastY
-                lastY = event.rawY
-                if (event.pointerCount > 1 || view.scrollY > 0 || view.canScrollVertically(-1)) {
-                    canPull = false
-                }
-                if (accumulator.onDrag(dy, canPull, isLoading())) {
-                    onRefresh()
-                }
-                onProgress(accumulator.progress)
-            }
-            MotionEvent.ACTION_POINTER_DOWN,
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL,
-            -> {
-                canPull = false
-                accumulator.reset()
-                onProgress(0f)
-            }
+            else -> accumulator.cancel()
         }
+        onProgress(accumulator.progress)
         false
     }
 }
